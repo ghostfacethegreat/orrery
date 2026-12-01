@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-label="Orrery CLI home output">
+<rect width="760" height="300" rx="16" fill="#12101a"/>
+<circle cx="24" cy="24" r="6" fill="#fcadad"/><circle cx="44" cy="24" r="6" fill="#fdeab3"/><circle cx="64" cy="24" r="6" fill="#86efac"/>
+<text x="86" y="29" fill="#6b6880" font-family="ui-monospace,Menlo,monospace" font-size="13">orrery — terminal</text>
+<g fill="#c9c7d4" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="15">
+<text x="22" y="70" fill="#c4b5fd">Orrery</text><text x="110" y="70" fill="#6b6880">1.0.0</text>
+<text x="22" y="94" fill="#6b6880">Your tools. Your workflow. Your universe.</text>
+<text x="22" y="130" fill="#8b7cf6">orrery doctor</text><text x="210" y="130">Check your environment</text>
+<text x="22" y="156" fill="#8b7cf6">orrery install</text><text x="210" y="156">Install or reconcile apps and dotfiles</text>
+<text x="22" y="182" fill="#8b7cf6">orrery update</text><text x="210" y="182">Pull latest Orrery and reconcile</text>
+<text x="22" y="208" fill="#8b7cf6">orrery config --show</text><text x="250" y="208">Inspect resolved configuration</text>
+<text x="22" y="234" fill="#8b7cf6">orrery apps</text><text x="210" y="234">Show application status</text>
+<text x="22" y="260" fill="#8b7cf6">orrery projects</text><text x="210" y="260">List configured projects</text>
+</g></svg>

@@ -1,0 +1,12 @@
+
+Orrery  1.0.0
+  Your tools. Your workflow. Your universe.
+
+  orrery doctor            Check your environment
+  orrery install           Install or reconcile apps and dotfiles
+  orrery update            Pull latest Orrery and reconcile
+  orrery config --show     Inspect resolved configuration
+  orrery apps              Show application status
+  orrery projects          List configured projects
+  orrery open <name>       Open a project in your editor
+

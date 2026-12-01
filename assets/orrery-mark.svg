@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-labelledby="title desc">
+  <title id="title">Orrery mark</title>
+  <desc id="desc">A violet celestial orrery: a bright star with three orbiting rings.</desc>
+  <defs>
+    <radialGradient id="bg" cx="38%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#2a2140"/>
+      <stop offset="1" stop-color="#12101a"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c4b5fd"/>
+      <stop offset="1" stop-color="#8b7cf6"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="160" rx="36" fill="url(#bg)"/>
+  <g fill="none" stroke="url(#ring)" stroke-width="3">
+    <ellipse cx="80" cy="80" rx="18" ry="7" transform="rotate(-25 80 80)" opacity=".9"/>
+    <ellipse cx="80" cy="80" rx="32" ry="12" transform="rotate(25 80 80)" opacity=".75"/>
+    <ellipse cx="80" cy="80" rx="48" ry="18" transform="rotate(-12 80 80)" opacity=".55"/>
+  </g>
+  <circle cx="80" cy="80" r="12" fill="#c4b5fd"/>
+  <circle cx="80" cy="80" r="5" fill="#f5f3ff"/>
+  <circle cx="110" cy="59" r="4" fill="#86efac"/>
+  <circle cx="48" cy="101" r="3" fill="#fdeab3"/>
+  <circle cx="119" cy="95" r="2.5" fill="#c9c7d4"/>
+</svg>

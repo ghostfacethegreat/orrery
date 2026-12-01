@@ -1,0 +1,7 @@
+name = "Minimal"
+tier = "minimal"
+description = "Shell, editor, prompt and search essentials. No GUI applications."
+
+[applications]
+ghostty = false
+cursor = false

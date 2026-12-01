@@ -1,0 +1,12 @@
+name = "Full"
+tier = "full"
+description = "Everything in standard plus the full video ecosystem and Lua tooling."
+
+[development]
+lua = true
+luau = true
+
+[applications]
+herdr = true
+tuios = true
+pi = true

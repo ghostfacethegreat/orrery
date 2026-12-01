@@ -1,0 +1,3 @@
+name = "Standard"
+tier = "standard"
+description = "The personal workstation: terminal, tmux, agents, Cursor and Ghostty."

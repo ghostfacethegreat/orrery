@@ -1,0 +1,62 @@
+# Orrery — personal workstation configuration
+#
+# This file holds the defaults for the Orrery checkout. Put personal overrides
+# in ~/.config/orrery/orrery.toml; they are merged on top of this file and are
+# never overwritten by an update.
+#
+# Validate changes with:  orrery config --validate
+# Inspect the result with: orrery config --show
+
+schema_version = 1
+
+[profile]
+name = "Observatory"
+tier = "standard" # minimal | standard | full
+architecture = "arm64"
+shell = "zsh"
+
+[applications]
+# Application overrides on top of the selected tier.
+# true installs, false skips. Optional apps stay off unless enabled here.
+ghostty = true
+cursor = true
+opencode = true
+herdr = false
+tuios = false
+pi = false
+wallspace = false
+thock = false
+vorssaint = false
+icey = false
+
+[development]
+python = true
+node = true
+lua = false
+luau = false
+pytorch = false # never installed automatically (large download)
+
+[appearance]
+theme = "orrery-violet"
+welcome = true
+nerd_fonts = true
+
+[paths]
+# Directories scanned by `orrery projects`. Only existing directories are read.
+projects = [
+  "~/Projects",
+  "~/Developer",
+  "~/code",
+  "~/dev",
+  "~/src",
+]
+
+[editor]
+nvim_profile = "orrery" # orrery (fast, built in) | lazyvim (plugin-based)
+agent = "opencode"
+visual = "cursor"
+
+[install]
+tmux_plugins = true
+shell_block = true
+backup_retention_days = 0 # 0 keeps every backup

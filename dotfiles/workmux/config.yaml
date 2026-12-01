@@ -1,0 +1,11 @@
+# Orrery workmux configuration.
+# Uses the locally installed OpenCode as the primary agent.
+agent: opencode
+
+panes:
+  - agent
+  - shell
+
+# OpenCode is invoked in each feature worktree by the <agent> placeholder.
+opencode:
+  command: "opencode"

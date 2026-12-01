@@ -1,0 +1,9 @@
+"""Orrery — a personal development workstation for macOS.
+
+The package is intentionally dependency-free: only the Python standard library
+is used so the CLI works on a stock macOS install and in CI.
+"""
+
+__version__ = "1.0.0"
+__product__ = "Orrery"
+__tagline__ = "Your tools. Your workflow. Your universe."

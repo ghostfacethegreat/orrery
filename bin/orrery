@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Orrery CLI launcher."""
+
+from __future__ import annotations
+
+import os
+import sys
+
+
+def _root() -> str:
+    here = os.path.dirname(os.path.abspath(__file__))
+    return os.path.dirname(here)
+
+
+root = os.environ.get("ORRERY_ROOT") or _root()
+lib = os.path.join(root, "lib")
+if lib not in sys.path:
+    sys.path.insert(0, lib)
+
+from orrery.cli import main  # noqa: E402
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

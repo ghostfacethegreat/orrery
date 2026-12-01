@@ -1,0 +1,12 @@
+# Orrery Ghostty configuration.
+# Ghostty is optional; macOS Terminal remains the default shell app.
+theme = catppuccin-mocha
+font-family = "JetBrains Mono Nerd Font"
+font-size = 12
+window-width = 110
+window-height = 30
+background-opacity = 0.96
+macos-style = native
+cursor-style = block
+shell-integration = zsh
+keybind = global:ctrl+shift+n=new_window

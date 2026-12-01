@@ -1,0 +1,387 @@
+# Orrery application catalog
+#
+# Every application Orrery knows how to detect or install lives here. Tiers are
+# cumulative: minimal ⊆ standard ⊆ full. Apps with tiers = [] are never
+# installed automatically; they can be enabled explicitly in orrery.toml.
+#
+# Detection is always tried before installation. An application that exists
+# outside Homebrew (Cursor.app, a custom OpenCode binary, …) is reported as
+# present and is never installed a second time.
+
+[[app]]
+name = "git"
+kind = "formula"
+package = "git"
+command = "git"
+tiers = ["minimal"]
+category = "Foundation"
+description = "Distributed version control."
+url = "https://git-scm.com"
+
+[[app]]
+name = "gh"
+kind = "formula"
+package = "gh"
+command = "gh"
+tiers = ["minimal"]
+category = "Foundation"
+description = "GitHub command-line client."
+url = "https://cli.github.com"
+
+[[app]]
+name = "starship"
+kind = "formula"
+package = "starship"
+command = "starship"
+tiers = ["minimal"]
+category = "Shell"
+description = "Fast, minimal cross-shell prompt."
+url = "https://starship.rs"
+
+[[app]]
+name = "tmux"
+kind = "formula"
+package = "tmux"
+command = "tmux"
+tiers = ["minimal"]
+category = "Terminal"
+description = "Terminal multiplexer and persistent sessions."
+url = "https://github.com/tmux/tmux"
+
+[[app]]
+name = "neovim"
+kind = "formula"
+package = "neovim"
+command = "nvim"
+tiers = ["minimal"]
+category = "Editor"
+description = "Terminal editor with a fast, extensible core."
+url = "https://neovim.io"
+
+[[app]]
+name = "mise"
+kind = "formula"
+package = "mise"
+command = "mise"
+tiers = ["minimal"]
+category = "Toolchain"
+description = "Polyglot runtime and project environment manager."
+url = "https://mise.jdx.dev"
+
+[[app]]
+name = "zoxide"
+kind = "formula"
+package = "zoxide"
+command = "zoxide"
+tiers = ["minimal"]
+category = "Navigation"
+description = "Frecency-based directory navigation."
+url = "https://github.com/ajeetdsouza/zoxide"
+
+[[app]]
+name = "fzf"
+kind = "formula"
+package = "fzf"
+command = "fzf"
+tiers = ["minimal"]
+category = "Navigation"
+description = "Fuzzy finder used across the shell and tmux."
+url = "https://github.com/junegunn/fzf"
+
+[[app]]
+name = "ripgrep"
+kind = "formula"
+package = "ripgrep"
+command = "rg"
+tiers = ["minimal"]
+category = "Search"
+description = "Fast recursive search that respects .gitignore."
+url = "https://github.com/BurntSushi/ripgrep"
+
+[[app]]
+name = "fd"
+kind = "formula"
+package = "fd"
+command = "fd"
+tiers = ["minimal"]
+category = "Search"
+description = "Simple, fast alternative to find."
+url = "https://github.com/sharkdp/fd"
+
+[[app]]
+name = "bat"
+kind = "formula"
+package = "bat"
+command = "bat"
+tiers = ["minimal"]
+category = "Files"
+description = "cat with syntax highlighting and Git integration."
+url = "https://github.com/sharkdp/bat"
+
+[[app]]
+name = "eza"
+kind = "formula"
+package = "eza"
+command = "eza"
+tiers = ["minimal"]
+category = "Files"
+description = "Modern replacement for ls with icons and Git status."
+url = "https://github.com/eza-community/eza"
+
+[[app]]
+name = "jq"
+kind = "formula"
+package = "jq"
+command = "jq"
+tiers = ["minimal"]
+category = "Files"
+description = "Command-line JSON processor."
+url = "https://jqlang.github.io/jq"
+
+[[app]]
+name = "python"
+kind = "formula"
+package = "python@3.12"
+command = "python3"
+synonyms = ["python3"]
+tiers = ["minimal"]
+category = "Languages"
+description = "Python runtime. An existing python3 satisfies this entry."
+url = "https://www.python.org"
+
+[[app]]
+name = "node"
+kind = "formula"
+package = "node"
+command = "node"
+synonyms = ["nodejs"]
+tiers = ["minimal"]
+category = "Languages"
+description = "Node.js runtime. An existing node satisfies this entry."
+url = "https://nodejs.org"
+
+[[app]]
+name = "atuin"
+kind = "formula"
+package = "atuin"
+command = "atuin"
+tiers = ["standard"]
+category = "Shell"
+description = "Searchable, optional-sync shell history."
+url = "https://atuin.sh"
+
+[[app]]
+name = "sesh"
+kind = "formula"
+package = "sesh"
+command = "sesh"
+tiers = ["standard"]
+category = "Terminal"
+description = "Smart tmux session manager backed by zoxide."
+url = "https://github.com/joshmedeski/sesh"
+
+[[app]]
+name = "superfile"
+kind = "formula"
+package = "superfile"
+command = "spf"
+synonyms = ["spf"]
+tiers = ["standard"]
+category = "Files"
+description = "Modern terminal file manager."
+url = "https://superfile.dev"
+
+[[app]]
+name = "television"
+kind = "formula"
+package = "television"
+command = "tv"
+synonyms = ["tv"]
+tiers = ["standard"]
+category = "Navigation"
+description = "Fuzzy finder with channels and a TUI."
+url = "https://github.com/alexpasmantier/television"
+
+[[app]]
+name = "workmux"
+kind = "formula"
+package = "workmux"
+command = "workmux"
+tiers = ["standard"]
+category = "Agents"
+description = "Git worktrees and tmux windows for parallel agent work."
+url = "https://github.com/raine/workmux"
+
+[[app]]
+name = "worktrunk"
+kind = "formula"
+package = "worktrunk"
+command = "wt"
+synonyms = ["wt"]
+tiers = ["standard"]
+category = "Agents"
+description = "CLI for managing Git worktrees around AI agent workflows."
+url = "https://worktrunk.dev"
+
+[[app]]
+name = "lazygit"
+kind = "formula"
+package = "lazygit"
+command = "lazygit"
+tiers = ["standard"]
+category = "Git"
+description = "Terminal UI for everyday Git operations."
+url = "https://github.com/jesseduffield/lazygit"
+
+[[app]]
+name = "opencode"
+kind = "formula"
+package = "opencode"
+command = "opencode"
+tiers = ["standard"]
+category = "Agents"
+description = "Primary terminal coding agent."
+url = "https://opencode.ai"
+note = "A non-Homebrew OpenCode installation is detected and left untouched."
+
+[[app]]
+name = "ghostty"
+kind = "cask"
+package = "ghostty"
+app_path = "/Applications/Ghostty.app"
+detect_paths = ["/Applications/Ghostty.app", "~/Applications/Ghostty.app"]
+tiers = ["standard"]
+category = "Terminal"
+description = "GPU-accelerated terminal emulator. Optional alongside Terminal.app."
+url = "https://ghostty.org"
+
+[[app]]
+name = "cursor"
+kind = "cask"
+package = "cursor"
+app_path = "/Applications/Cursor.app"
+detect_paths = ["/Applications/Cursor.app", "~/Applications/Cursor.app"]
+tiers = ["standard"]
+category = "Editor"
+description = "Graphical editor. Existing settings are preserved."
+url = "https://cursor.com"
+
+[[app]]
+name = "nerd-font"
+kind = "cask"
+package = "font-jetbrains-mono-nerd-font"
+app_path = "/Library/Fonts/JetBrainsMonoNerdFont-Regular.ttf"
+detect_paths = [
+  "/Library/Fonts/JetBrainsMonoNerdFont-Regular.ttf",
+  "~/Library/Fonts/JetBrainsMonoNerdFont-Regular.ttf",
+]
+tiers = ["standard"]
+category = "Appearance"
+description = "JetBrains Mono Nerd Font for prompt and tmux glyphs."
+url = "https://www.nerdfonts.com"
+
+[[app]]
+name = "rojo"
+kind = "formula"
+package = "rojo"
+command = "rojo"
+tiers = ["standard"]
+category = "Languages"
+description = "Roblox project build tool."
+url = "https://rojo.space"
+
+[[app]]
+name = "herdr"
+kind = "formula"
+package = "herdr"
+command = "herdr"
+tiers = ["full"]
+category = "Terminal"
+description = "Agent-aware terminal multiplexer. An alternative to tmux."
+url = "https://herdr.dev"
+
+[[app]]
+name = "tuios"
+kind = "formula"
+package = "tuios"
+command = "tuios"
+tiers = ["full"]
+category = "Terminal"
+description = "Terminal UI workspace manager for remote sessions."
+url = "https://tuios.dev"
+
+[[app]]
+name = "pi"
+kind = "npm"
+package = "@earendil-works/pi-coding-agent"
+command = "pi"
+ignore_scripts = true
+tiers = ["full"]
+category = "Agents"
+description = "Minimal, extensible coding agent harness."
+url = "https://pi.dev"
+
+[[app]]
+name = "lua"
+kind = "formula"
+package = "lua"
+command = "lua"
+tiers = ["full"]
+category = "Languages"
+description = "Lua interpreter."
+url = "https://www.lua.org"
+
+[[app]]
+name = "luau"
+kind = "formula"
+package = "luau"
+command = "luau"
+tiers = ["full"]
+category = "Languages"
+description = "Roblox's gradually typed Lua dialect."
+url = "https://luau.org"
+
+[[app]]
+name = "wallspace"
+kind = "cask"
+package = "wallspace"
+app_path = "/Applications/Wallspace.app"
+detect_paths = ["/Applications/Wallspace.app", "~/Applications/Wallspace.app"]
+tiers = []
+category = "Desktop"
+description = "Live wallpaper application. Not required for development."
+url = "https://wallspace.app"
+
+[[app]]
+name = "thock"
+kind = "cask"
+package = "thock"
+app_path = "/Applications/Thock.app"
+detect_paths = ["/Applications/Thock.app", "~/Applications/Thock.app"]
+tiers = []
+category = "Desktop"
+description = "Mechanical keyboard sounds. Not required for development."
+url = "https://github.com/kamillobinski/thock"
+
+[[app]]
+name = "vorssaint"
+kind = "cask"
+package = "vorssaint"
+app_path = "/Applications/Vorssaint.app"
+detect_paths = ["/Applications/Vorssaint.app", "~/Applications/Vorssaint.app"]
+tiers = []
+category = "Desktop"
+description = "Open-source macOS menu bar toolkit."
+url = "https://vorssaint.com"
+
+[[app]]
+name = "icey"
+kind = "manual"
+package = ""
+app_path = "/Applications/Icey.app"
+detect_paths = ["/Applications/Icey.app", "~/Applications/Icey.app"]
+tiers = []
+category = "Desktop"
+description = "Open-source menu bar manager. Distributed outside Homebrew."
+url = "https://github.com/leonardovida/icey"
+note = "Icey is not available as a Homebrew cask. Orrery detects it; install updates from the app."

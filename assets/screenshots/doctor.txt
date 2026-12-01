@@ -1,0 +1,62 @@
+
+Orrery Doctor
+──────────────────────────────────────────────────────────────────
+  Orrery         1.0.0
+  macOS          15.0.1
+  Arch           arm64
+  Shell          /bin/zsh
+  Repo           ~/orrery
+  User config    ~/.config/orrery/orrery.toml
+  State          missing
+
+Core tools
+──────────────────────────────────────────────────────────────────
+  ✓ Homebrew         Homebrew 7.0.17
+  ✓ git              git version 2.56.1
+  ✓ gh               gh version 2.96.0 (2026-07-02)
+  ✓ gh auth          authenticated
+  ✓ python3          Python 3.14.2
+  ✓ node             v22.13.0
+  ✓ zsh              zsh 5.9 (arm64-apple-darwin24.0)
+
+Enabled applications
+──────────────────────────────────────────────────────────────────
+  ✓ git              git
+  ✓ gh               gh
+  × starship         starship
+  × tmux             tmux
+  × neovim           nvim
+  × mise             mise
+  × zoxide           zoxide
+  × fzf              fzf
+  × ripgrep          rg
+  × fd               fd
+  × bat              bat
+  × eza              eza
+  ✓ jq               jq
+  ✓ python           python3
+  ✓ node             node
+  × atuin            atuin
+  × sesh             sesh
+  × superfile        spf
+  × television       tv
+  × workmux          workmux
+  × worktrunk        wt
+  × lazygit          lazygit
+  ✓ opencode         opencode
+  × ghostty          /Applications/Ghostty.app
+  ✓ cursor           /Applications/Cursor.app
+  × nerd-font        /Library/Fonts/JetBrainsMonoNerdFont-Regular.ttf
+  × rojo             rojo
+
+Dotfiles
+──────────────────────────────────────────────────────────────────
+  × ~/.zshrc block   missing
+  × ~/.config/starship.toml missing
+  × ~/.tmux.conf     missing
+  × ~/.config/nvim   missing
+  × ~/.config/workmux/config.yaml missing
+
+  ! Missing enabled apps: starship, tmux, neovim, mise, zoxide, fzf, ripgrep, fd, bat, eza, atuin, sesh, superfile, television, workmux, worktrunk, lazygit, ghostty, nerd-font, rojo
+  Run: orrery install
+

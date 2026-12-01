@@ -1,0 +1,26 @@
+-- Hand-written violet / graphite palette. No plugin download required.
+vim.cmd("highlight clear")
+if vim.fn.exists("syntax_on") then vim.cmd("syntax reset") end
+vim.g.colors_name = "orrery"
+local h = vim.api.nvim_set_hl
+h(0, "Normal", { fg = "#C9C7D4", bg = "#12101A" })
+h(0, "Comment", { fg = "#6B6880", italic = true })
+h(0, "Cursor", { fg = "#12101A", bg = "#C4B5FD" })
+h(0, "LineNr", { fg = "#6B6880" })
+h(0, "CursorLineNr", { fg = "#C4B5FD", bold = true })
+h(0, "Visual", { bg = "#3B3155" })
+h(0, "Search", { fg = "#12101A", bg = "#FDEAB3" })
+h(0, "Function", { fg = "#8B7CF6", bold = true })
+h(0, "Keyword", { fg = "#A78BFA" })
+h(0, "String", { fg = "#86EFAC" })
+h(0, "Number", { fg = "#FDEAB3" })
+h(0, "Type", { fg = "#C4B5FD" })
+h(0, "Identifier", { fg = "#E9E6F4" })
+h(0, "Statement", { fg = "#A78BFA" })
+h(0, "PreProc", { fg = "#C4B5FD" })
+h(0, "Constant", { fg = "#FDEAB3" })
+h(0, "Special", { fg = "#86EFAC" })
+h(0, "Error", { fg = "#FCADAD", bold = true })
+h(0, "Todo", { fg = "#12101A", bg = "#FDEAB3", bold = true })
+h(0, "StatusLine", { fg = "#C9C7D4", bg = "#1B1728" })
+h(0, "StatusLineNC", { fg = "#6B6880", bg = "#1B1728" })
