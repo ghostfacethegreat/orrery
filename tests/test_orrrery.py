@@ -107,7 +107,13 @@ class TestConfig(TempHome):
         self.assertEqual(cfg.tier, "standard")
         self.assertGreater(len(cfg.apps), 20)
         self.assertTrue(cfg.enabled("starship"))
+        self.assertTrue(cfg.enabled("uv"))
+        self.assertTrue(cfg.enabled("zsh-autosuggestions"))
+        self.assertTrue(cfg.enabled("zsh-syntax-highlighting"))
+        self.assertTrue(cfg.enabled("rustup"))
         self.assertTrue(cfg.enabled("ghostty"))
+        self.assertIsNotNone(cfg.app("goose"))
+        self.assertIsNotNone(cfg.app("hermes"))
         self.assertFalse(cfg.enabled("herdr"))
 
     def test_tier_enables_cumulative_set(self):
@@ -120,10 +126,11 @@ class TestConfig(TempHome):
 
     def test_user_override_wins(self):
         override = Path(self.tmp.name) / "override.toml"
-        override.write_text('[applications]\nherdr = true\n[editor]\nnvim_profile = "lazyvim"\n')
+        override.write_text('[applications]\nherdr = true\n[editor]\nnvim_profile = "lazyvim"\nagent = "hermes"\n')
         cfg = config_module.load(root=str(ROOT), user_path=str(override))
         self.assertTrue(cfg.enabled("herdr"))
         self.assertEqual(cfg.nvim_profile, "lazyvim")
+        self.assertEqual(cfg.agent, "hermes")
 
     def test_rejects_unknown_app_and_bad_value(self):
         bad = Path(self.tmp.name) / "bad.toml"
