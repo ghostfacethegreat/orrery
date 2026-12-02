@@ -10,8 +10,10 @@ if [[ -z "${HOMEBREW_PREFIX:-}" ]]; then
     export HOMEBREW_PREFIX="/usr/local"
   fi
 fi
+# Rustup may be installed as a Homebrew keg-only formula; its toolchain shims live in ~/.cargo/bin.
+export PATH="$HOME/.cargo/bin:$PATH"
 if [[ -n "${HOMEBREW_PREFIX:-}" ]]; then
-  export PATH="$HOMEBREW_PREFIX/bin:$HOMEBREW_PREFIX/sbin:$PATH"
+  export PATH="$HOMEBREW_PREFIX/opt/rustup/bin:$HOMEBREW_PREFIX/bin:$HOMEBREW_PREFIX/sbin:$PATH"
 fi
 
 # History and completion.
