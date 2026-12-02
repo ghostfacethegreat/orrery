@@ -160,6 +160,35 @@ category = "Languages"
 description = "Node.js runtime. An existing node satisfies this entry."
 url = "https://nodejs.org"
 
+# Shell enhancements and modern Python tooling.
+[[app]]
+name = "uv"
+kind = "formula"
+package = "uv"
+command = "uv"
+tiers = ["minimal"]
+category = "Languages"
+description = "Fast Python package and project manager."
+url = "https://docs.astral.sh/uv/"
+
+[[app]]
+name = "zsh-autosuggestions"
+kind = "formula"
+package = "zsh-autosuggestions"
+tiers = ["minimal"]
+category = "Shell"
+description = "Fish-like inline command suggestions for zsh."
+url = "https://github.com/zsh-users/zsh-autosuggestions"
+
+[[app]]
+name = "zsh-syntax-highlighting"
+kind = "formula"
+package = "zsh-syntax-highlighting"
+tiers = ["minimal"]
+category = "Shell"
+description = "Highlights valid commands and syntax as you type."
+url = "https://github.com/zsh-users/zsh-syntax-highlighting"
+
 [[app]]
 name = "atuin"
 kind = "formula"
@@ -232,6 +261,37 @@ tiers = ["standard"]
 category = "Git"
 description = "Terminal UI for everyday Git operations."
 url = "https://github.com/jesseduffield/lazygit"
+
+[[app]]
+name = "git-delta"
+kind = "formula"
+package = "git-delta"
+command = "delta"
+tiers = ["standard"]
+category = "Git"
+description = "Readable, syntax-highlighted Git diffs."
+url = "https://github.com/dandavison/delta"
+
+[[app]]
+name = "pnpm"
+kind = "formula"
+package = "pnpm"
+command = "pnpm"
+tiers = ["standard"]
+category = "Languages"
+description = "Fast, disk-efficient package manager for Node.js projects."
+url = "https://pnpm.io"
+
+[[app]]
+name = "rust"
+kind = "formula"
+package = "rust"
+command = "rustc"
+synonyms = ["rustc"]
+tiers = ["standard"]
+category = "Languages"
+description = "Rust compiler and Cargo toolchain for native/Tauri development."
+url = "https://www.rust-lang.org"
 
 [[app]]
 name = "opencode"
@@ -322,6 +382,16 @@ description = "Minimal, extensible coding agent harness."
 url = "https://pi.dev"
 
 [[app]]
+name = "go"
+kind = "formula"
+package = "go"
+command = "go"
+tiers = ["full"]
+category = "Languages"
+description = "Go toolchain for systems and service development."
+url = "https://go.dev"
+
+[[app]]
 name = "lua"
 kind = "formula"
 package = "lua"
@@ -340,6 +410,52 @@ tiers = ["full"]
 category = "Languages"
 description = "Roblox's gradually typed Lua dialect."
 url = "https://luau.org"
+
+# Existing AI runtimes are detected but never installed or configured.
+[[app]]
+name = "goose"
+kind = "manual"
+command = "goose"
+tiers = []
+category = "Agents"
+description = "Agent runtime used by Miyori AI; install and configure separately."
+url = "https://github.com/aaif-goose/goose"
+
+[[app]]
+name = "hermes"
+kind = "manual"
+command = "hermes"
+tiers = []
+category = "Agents"
+description = "Existing Hermes agent CLI; detected without changing its configuration."
+url = "https://github.com/NousResearch/hermes-agent"
+
+[[app]]
+name = "codex"
+kind = "manual"
+command = "codex"
+tiers = []
+category = "Agents"
+description = "OpenAI Codex CLI; install and authenticate separately."
+url = "https://github.com/openai/codex"
+
+[[app]]
+name = "claude"
+kind = "manual"
+command = "claude"
+tiers = []
+category = "Agents"
+description = "Claude Code CLI; install and authenticate separately."
+url = "https://www.anthropic.com/claude-code"
+
+[[app]]
+name = "gemini"
+kind = "manual"
+command = "gemini"
+tiers = []
+category = "Agents"
+description = "Gemini CLI; install and authenticate separately."
+url = "https://github.com/google-gemini/gemini-cli"
 
 [[app]]
 name = "wallspace"
