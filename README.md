@@ -30,6 +30,8 @@ A reproducible, personal macOS development workstation. One command installs a f
 - [Repository structure](#repository-structure)
 - [Development](#development)
 - [Community and independent work](#community-and-independent-work)
+- [Roadmap](docs/ROADMAP.md)
+- [Security](SECURITY.md)
 - [License](#license)
 
 ## Why Orrery
