@@ -4,6 +4,9 @@ Orrery is designed for a personal machine with existing work on it.
 
 ## What is never changed automatically
 
+- Existing Orrery checkouts with local or untracked changes; the bootstrap updater refuses to update a dirty tree.
+- Existing checkouts on a different branch than the requested update branch.
+
 - Git identity in `~/.gitconfig`
 - Cursor settings in `~/.cursor`
 - OpenCode config in `~/.config/opencode`
@@ -30,6 +33,10 @@ This is deliberately conservative: a restore can be repeated and never clobbers 
 ## Manual installation
 
 Applications marked `manual` (currently Icey) are detected, never installed. Orrery prints their documented source so you can decide.
+
+## Bootstrap update safety
+
+The one-command bootstrap checks the existing checkout before updating it. It refuses to proceed when the worktree has staged, unstaged, or untracked changes, and it only advances the requested branch with a fast-forward merge. It never runs `git reset --hard`, deletes local files, or silently switches branches. Commit or stash local changes before updating.
 
 ## Homebrew bootstrap
 
