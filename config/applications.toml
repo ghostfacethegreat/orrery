@@ -283,15 +283,14 @@ description = "Fast, disk-efficient package manager for Node.js projects."
 url = "https://pnpm.io"
 
 [[app]]
-name = "rust"
+name = "rustup"
 kind = "formula"
-package = "rust"
-command = "rustc"
-synonyms = ["rustc"]
+package = "rustup"
+command = "rustup"
 tiers = ["standard"]
 category = "Languages"
-description = "Rust compiler and Cargo toolchain for native/Tauri development."
-url = "https://www.rust-lang.org"
+description = "Rustup manager; follows project rust-toolchain.toml files."
+url = "https://rustup.rs"
 
 [[app]]
 name = "opencode"
