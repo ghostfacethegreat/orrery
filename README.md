@@ -21,6 +21,7 @@ A reproducible, personal macOS development workstation. One command installs a f
 - [What it installs](#what-it-installs)
 - [Commands](#commands)
 - [Configuration](#configuration)
+- [Miyori AI workstation](#miyori-ai-workstation)
 - [Safety and backups](#safety-and-backups)
 - [Terminal demonstrations](#terminal-demonstrations)
 - [Troubleshooting](#troubleshooting)
@@ -28,11 +29,12 @@ A reproducible, personal macOS development workstation. One command installs a f
 - [Compatibility](#compatibility)
 - [Repository structure](#repository-structure)
 - [Development](#development)
+- [Community and independent work](#community-and-independent-work)
 - [License](#license)
 
 ## Why Orrery
 
-- **Terminal-first:** zsh, Starship, tmux, fzf, zoxide, Atuin, ripgrep, fd, bat, eza and Neovim.
+- **Terminal-first:** tuned zsh, Starship, Atuin, fzf, zoxide, autosuggestions, syntax highlighting, tmux, Neovim and modern file/search tools.
 - **Agent-ready:** OpenCode is the primary terminal agent; Workmux and Worktrunk are configured around it.
 - **Personal but portable:** violet/graphite/lavender/silver branding, one TOML config, no hardcoded username.
 - **Non-destructive:** existing files are backed up with timestamps; symlinks are adopted safely; nothing is deleted without your approval.
@@ -74,8 +76,8 @@ Homebrew is required for package installation. If it is missing, Orrery prints t
 
 | Mode | What you get | GUI apps | Agents | Best for |
 | --- | --- | --- | --- | --- |
-| `--minimal` | zsh, Starship, tmux, Neovim, mise, zoxide, fzf, ripgrep, fd, bat, eza, jq, Python, Node | none | none installed automatically | clean machine, low bandwidth |
-| `--standard` | minimal + Atuin, sesh, Superfile, Television, Workmux, Worktrunk, lazygit, Rojo, Ghostty, Cursor, Nerd Font | Ghostty, Cursor | OpenCode | daily personal workstation |
+| `--minimal` | zsh, Starship, autosuggestions, syntax highlighting, tmux, Neovim, mise, uv, zoxide, fzf, ripgrep, fd, bat, eza, jq, Python, Node | none | none installed automatically | lean terminal foundation |
+| `--standard` | minimal + Atuin, sesh, Superfile, Television, Workmux, Worktrunk, lazygit, git-delta, pnpm, Rust, Rojo, Ghostty, Cursor, Nerd Font | Ghostty, Cursor | OpenCode | daily workstation and Miyori development |
 | `--full` | standard + Herdr, TUIOS, Pi, Lua, Luau | same as standard | OpenCode + Pi | exploring the full terminal ecosystem |
 
 Tiers are cumulative. Optional desktop apps (Wallspace, Thock, Vorssaint, Icey) are detected but never installed unless enabled in your config.
@@ -133,6 +135,43 @@ Categories: Foundation, Shell, Terminal, Editor, Toolchain, Navigation, Search, 
 - Roblox workspaces can be initialised with `rojo init` in a project directory; Orrery does not generate game content.
 
 </details>
+
+## Miyori AI workstation
+
+Orrery's standard profile is designed to support the current Miyori AI desktop stack: Node.js (22+), pnpm (10+), Rust/Cargo, Git, and the native macOS build tools. The profile installs the Node, pnpm, and Rust toolchains; it does **not** install Goose, download AI models, or change provider credentials.
+
+Check the native prerequisites:
+
+```sh
+xcode-select -p
+node --version
+pnpm --version
+rustc --version
+cargo --version
+goose --version
+```
+
+Install Xcode Command Line Tools when needed with `xcode-select --install`. Install and configure Goose using its official project instructions. Then open your local clone with:
+
+```sh
+orrery open miyori-ai
+```
+
+See [docs/MIYORI.md](docs/MIYORI.md) for the workstation-to-Miyori checklist.
+
+## Everyday shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl-R` | Search shell history with Atuin |
+| `Ctrl-T` | Fuzzy-find files with fzf |
+| `Alt-C` | Fuzzy-jump into a directory |
+| `z <name>` | Jump to a frequently used directory with zoxide |
+| `ll` / `lt` | List files / show a short directory tree with eza |
+| `v` | Open Neovim |
+| `lg` | Open Lazygit |
+| `s` | Pick a tmux session with Sesh |
+| `miyori` | Open the configured Miyori AI project |
 
 ## Commands
 
@@ -341,6 +380,16 @@ PYTHONPATH=lib ./scripts/check.sh
 ```
 
 The suite does not touch real dotfiles or install packages. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for module responsibilities.
+
+## Community and independent work
+
+Orrery is built to support an independent development practice as well as open-source collaboration. The repository includes issue and pull-request templates, a contributor guide, a Discord operating plan, and reusable client-scope and invoice templates.
+
+- [Community and Discord plan](docs/COMMUNITY.md)
+- [Small-gig and payment workflow](docs/CLIENT_WORKFLOW.md)
+- [Contributor guide](CONTRIBUTING.md)
+
+Orrery does not collect payments or store customer financial details. Payment links and sponsorship options should only be added after the maintainer has a verified provider and has checked its fees, payout rules, and eligibility.
 
 ## License
 
