@@ -78,7 +78,7 @@ Homebrew is required for package installation. If it is missing, Orrery prints t
 | --- | --- | --- | --- | --- |
 | `--minimal` | zsh, Starship, autosuggestions, syntax highlighting, tmux, Neovim, mise, uv, zoxide, fzf, ripgrep, fd, bat, eza, jq, Python, Node | none | none installed automatically | lean terminal foundation |
 | `--standard` | minimal + Atuin, sesh, Superfile, Television, Workmux, Worktrunk, lazygit, git-delta, pnpm, Rust, Rojo, Ghostty, Cursor, Nerd Font | Ghostty, Cursor | OpenCode | daily workstation and Miyori development |
-| `--full` | standard + Herdr, TUIOS, Pi, Lua, Luau | same as standard | OpenCode + Pi | exploring the full terminal ecosystem |
+| `--full` | standard + Herdr, TUIOS, Pi, Go, Lua, Luau | same as standard | OpenCode + Pi | exploring the full terminal ecosystem |
 
 Tiers are cumulative. Optional desktop apps (Wallspace, Thock, Vorssaint, Icey) are detected but never installed unless enabled in your config.
 
