@@ -75,5 +75,5 @@ For the native development application, follow Miyori's current `scripts/dev-mac
 
 - Do not install PyTorch or model weights as part of a workstation bootstrap.
 - Use project-local dependency files and lockfiles; do not copy one project's Node or Rust dependencies into another.
-- Prefer the versions required by the project. Orrery's `mise` integration is available for per-project runtime pinning.
+- Prefer the versions required by the project. In the Miyori checkout, `mise use node@22 pnpm@10` records project-local runtime versions; Orrery activates mise in zsh.
 - Run `orrery install --dry-run --standard` before changing an existing machine.
