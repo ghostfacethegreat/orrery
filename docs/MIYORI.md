@@ -7,7 +7,7 @@ Orrery provides the command-line foundation for developing [Miyori AI](https://g
 - Git and GitHub CLI for source control and repository work.
 - Node.js for the React, TypeScript, and Vite frontend.
 - pnpm for the project package manager.
-- Rust and Cargo for the Tauri native application.
+- Rustup plus the stable Rust toolchain selected by Miyori's `rust-toolchain.toml`.
 - Neovim, Cursor, OpenCode, tmux, Lazygit, and worktree tools for development.
 - zsh, Starship, Atuin, fzf, zoxide, and modern file/search utilities.
 
@@ -75,5 +75,5 @@ For the native development application, follow Miyori's current `scripts/dev-mac
 
 - Do not install PyTorch or model weights as part of a workstation bootstrap.
 - Use project-local dependency files and lockfiles; do not copy one project's Node or Rust dependencies into another.
-- Prefer the versions required by the project. In the Miyori checkout, `mise use node@22 pnpm@10` records project-local runtime versions; Orrery activates mise in zsh.
+- Miyori's `package.json` already declares Node.js `>=22` and pnpm `10.0.0`; `rust-toolchain.toml` selects Rust stable with `rustfmt` and `clippy`. To pin the Node major in the local checkout, run `mise use node@22`. Orrery activates mise in zsh.
 - Run `orrery install --dry-run --standard` before changing an existing machine.
