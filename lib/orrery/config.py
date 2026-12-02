@@ -21,7 +21,7 @@ CHAIN = {
 APP_KINDS = ("formula", "cask", "npm", "manual")
 THEMES = ("orrery-violet",)
 NVIM_PROFILES = ("orrery", "lazyvim")
-AGENTS = ("opencode", "pi", "codex", "claude", "cursor")
+AGENTS = ("opencode", "pi", "codex", "claude", "gemini", "hermes", "cursor")
 DEVELOPMENT_KEYS = ("python", "node", "lua", "luau", "pytorch")
 
 
