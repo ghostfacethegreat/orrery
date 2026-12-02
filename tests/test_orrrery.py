@@ -291,6 +291,69 @@ class TestCLI(TempHome):
         self.assertIn("Core tools", result.stdout)
 
 
+class TestBootstrapSafety(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory(prefix="orrery-bootstrap-")
+        self.addCleanup(self.tmp.cleanup)
+        self.checkout = Path(self.tmp.name) / "checkout"
+        self.checkout.mkdir()
+        subprocess.run(["git", "init", str(self.checkout)], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        subprocess.run(["git", "-C", str(self.checkout), "config", "user.name", "Orrery Tests"], check=True)
+        subprocess.run(["git", "-C", str(self.checkout), "config", "user.email", "orrery-tests@example.invalid"], check=True)
+        (self.checkout / "tracked.txt").write_text("base\n")
+        subprocess.run(["git", "-C", str(self.checkout), "add", "tracked.txt"], check=True)
+        subprocess.run(["git", "-C", str(self.checkout), "commit", "-m", "initial"], check=True, stdout=subprocess.PIPE)
+        subprocess.run(["git", "-C", str(self.checkout), "branch", "-M", "main"], check=True, stdout=subprocess.PIPE)
+        subprocess.run(
+            ["git", "-C", str(self.checkout), "remote", "add", "origin", "https://example.invalid/orrery.git"],
+            check=True,
+        )
+
+    def run_bootstrap(self) -> subprocess.CompletedProcess:
+        env = os.environ.copy()
+        env.update(
+            {
+                "ORRERY_HOME": str(self.checkout),
+                "ORRERY_REPO": "https://example.invalid/orrery.git",
+                "ORRERY_BRANCH": "main",
+            }
+        )
+        return subprocess.run(
+            ["sh", str(ROOT / "bootstrap.sh")],
+            env=env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+
+    def test_dirty_checkout_is_refused_without_discarding_changes(self):
+        local_file = self.checkout / "my-local-work.txt"
+        local_file.write_text("keep this\n")
+        result = self.run_bootstrap()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("local changes", result.stderr)
+        self.assertEqual(local_file.read_text(), "keep this\n")
+
+    def test_wrong_branch_is_refused_before_fetch(self):
+        subprocess.run(
+            ["git", "-C", str(self.checkout), "checkout", "-b", "experiment"],
+            check=True,
+            stdout=subprocess.PIPE,
+        )
+        result = self.run_bootstrap()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("expected 'main'", result.stderr)
+        self.assertEqual(
+            subprocess.run(
+                ["git", "-C", str(self.checkout), "branch", "--show-current"],
+                check=True,
+                text=True,
+                stdout=subprocess.PIPE,
+            ).stdout.strip(),
+            "experiment",
+        )
+
+
 class TestUtility(unittest.TestCase):
     def test_style_no_color(self):
         style = Style(enabled=False)
