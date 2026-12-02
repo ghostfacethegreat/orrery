@@ -347,7 +347,7 @@ Uninstall removes only Orrery-managed symlinks and the marked shell block. It do
 
 ## Compatibility
 
-- macOS 13+ on Apple silicon (developed on macOS 15.0.1, M1, 8 GB). Intel x86_64 is supported by the config schema but less tested.
+- macOS 15+ is recommended for current Homebrew support; Apple silicon is the primary target. Intel x86_64 is supported by the configuration schema but less tested.
 - zsh 5.9+; macOS Terminal stays the default. Ghostty is an optional extra.
 - Python 3.9+ for the CLI. macOS's `/usr/bin/python3` works through the bundled TOML fallback parser.
 - CI runs shell syntax checks, unit tests, TOML/YAML parsing and dry-run on Ubuntu and macOS.
