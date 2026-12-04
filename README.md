@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="https://project68101.websitepublisher.ai">Live website</a> · <a href="https://project68101.websitepublisher.ai/terminal-guide.html">Terminal guide</a> · <a href="https://github.com/ghostfacethegreat/orrery/pull/1">Preview PR</a>
+</p>
+
+<p align="center">
   **One terminal. Every workspace.**
   <br>
   A customizable macOS development station for code, school, creative projects, and AI agents.
@@ -220,6 +224,10 @@ See [docs/MIYORI.md](docs/MIYORI.md) for the tested toolchain expectations and b
 - 💬 [Community plan](docs/COMMUNITY.md)
 
 Discord is planned, but no public invite exists yet. We will publish one only after the moderation and support channels are ready.
+
+## Growth and launch
+
+See [docs/GROWTH.md](docs/GROWTH.md) for a practical, non-spammy launch plan covering releases, discovery, docs, user feedback and community operations.
 
 ## Build and test
 
