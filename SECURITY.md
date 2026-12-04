@@ -18,7 +18,7 @@ Allow reasonable time for investigation and a fix before public disclosure. Do n
 
 ## Scope
 
-Orrery changes a developer's local shell, dotfiles, and package environment. Reports are especially important for:
+.Bat changes a developer's local shell, dotfiles, and package environment. Reports are especially important for:
 
 - Unsafe file replacement, backup, restore, or uninstall behavior.
 - Command execution or shell-injection issues.
