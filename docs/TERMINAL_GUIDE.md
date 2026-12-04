@@ -76,14 +76,14 @@ Agent tools can execute commands and change files. Review each tool's permission
 
 ## Neovim and LazyVim
 
-The built-in Neovim config is the safe default. To use LazyVim, install its official starter from [lazyvim.org](https://www.lazyvim.org) and set:
+The built-in Neovim config is the safe default. To use LazyVim, back up an existing `~/.config/nvim` first, then follow the [official starter instructions](https://www.lazyvim.org/installation) and set:
 
 ```toml
 [editor]
 nvim_profile = "lazyvim"
 ```
 
-With `lazyvim` selected, .Bat detects Neovim but deliberately does not overwrite `~/.config/nvim`.
+With `lazyvim` selected, .Bat detects Neovim but deliberately does not overwrite `~/.config/nvim`. Do not run the starter clone over an existing config without backing it up.
 
 ## Themes and personal customization
 
