@@ -1,4 +1,4 @@
-"""Idempotent installer for Orrery."""
+"""Idempotent installer for .Bat."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ class Installer:
 
     def _banner(self) -> None:
         say()
-        say("  Orrery " + __version__)
+        say("  .Bat " + __version__)
         say("  Your tools. Your workflow. Your universe.")
         rule()
         info("Tier: {0}".format(self.config.tier))
@@ -105,7 +105,7 @@ class Installer:
         if which("python3"):
             ok("Python: {0}".format(command_output(["python3", "--version"])))
         else:
-            warn("python3 is not on PATH; Orrery CLI requires Python 3")
+            warn("python3 is not on PATH; .Bat CLI requires Python 3")
 
         say()
 
@@ -221,7 +221,7 @@ class Installer:
     def _link_neovim(self) -> None:
         profile = self.config.nvim_profile
         if profile == "lazyvim":
-            info("Neovim profile: lazyvim (managed by user/LazyVim starter; Orrery will not overwrite ~/.config/nvim)")
+            info("Neovim profile: lazyvim (managed by user/LazyVim starter; .Bat will not overwrite ~/.config/nvim)")
             return
         source = os.path.join(self.paths.repo, "dotfiles", "nvim")
         destination = os.path.join(self.paths.home, ".config", "nvim")
@@ -243,11 +243,11 @@ class Installer:
         source_file = os.path.join(self.paths.repo, "dotfiles", "zsh", "orrery.zsh")
         result = apply_shell_block(shell_file, source_file, self.session, dry_run=self.dry_run)
         if result == "unchanged":
-            ok("~/.zshrc: Orrery block present")
+            ok("~/.zshrc: .Bat block present")
         elif result == "appended":
-            ok("~/.zshrc: Orrery block appended")
+            ok("~/.zshrc: .Bat block appended")
         else:
-            ok("~/.zshrc: Orrery block updated")
+            ok("~/.zshrc: .Bat block updated")
         say()
 
     def _install_tmux_plugins(self) -> None:
@@ -278,16 +278,16 @@ class Installer:
 
     def _link_cli(self) -> None:
         step("CLI")
-        bin_source = os.path.join(self.paths.repo, "bin", "orrery")
-        bin_target = os.path.join(self.paths.bin_dir, "orrery")
+        bin_source = os.path.join(self.paths.repo, "bin", "dotbat")
+        bin_target = os.path.join(self.paths.bin_dir, "dotbat")
         ensure_dir(self.paths.bin_dir)
         result = link_path(bin_source, bin_target, self.session, dry_run=self.dry_run)
         if result == "unchanged":
-            ok("~/.local/bin/orrery: up to date")
+            ok("~/.local/bin/dotbat: up to date")
         elif result == "planned":
-            info("~/.local/bin/orrery: would link")
+            info("~/.local/bin/dotbat: would link")
         else:
-            ok("~/.local/bin/orrery: linked")
+            ok("~/.local/bin/dotbat: linked")
         say()
 
     def _ensure_user_config(self) -> None:
@@ -327,7 +327,7 @@ class Installer:
         if self.dry_run:
             ok("Dry run complete")
         else:
-            ok("Orrery install complete")
+            ok(".Bat install complete")
         if backup_dir:
             info("Backup: {0}".format(display_path(backup_dir)))
         if self.warnings:
