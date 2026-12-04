@@ -372,7 +372,7 @@ url = "https://tuios.dev"
 [[app]]
 name = "pi"
 kind = "npm"
-package = "@earendil-works/pi-coding-agent"
+package = "@mariozechner/pi-coding-agent"
 command = "pi"
 ignore_scripts = true
 tiers = ["full"]
