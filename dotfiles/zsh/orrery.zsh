@@ -1,5 +1,5 @@
-# Orrery zsh integration. Modular, guarded, and fast.
-# Personal overrides: ~/.config/orrery/overrides.zsh (never managed).
+# .Bat zsh integration. Modular, guarded, and fast.
+# Personal overrides: ~/.config/dotbat/overrides.zsh (never managed).
 export PATH="$HOME/.local/bin:$PATH"
 
 # Discover Homebrew without requiring a separate Oh My Zsh framework.
@@ -76,15 +76,36 @@ if command -v sesh >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 && command -
   }
 fi
 
-alias o='orrery'
-alias od='orrery doctor'
-alias oi='orrery install'
-alias oa='orrery apps'
-alias op='orrery projects'
-alias oo='orrery open'
-alias oconfig='orrery config --show'
-alias octl='orrery'
-alias miyori='orrery open miyori-ai'
+alias o='dotbat'
+alias od='dotbat doctor'
+alias oi='dotbat install'
+alias oa='dotbat apps'
+alias op='dotbat projects'
+alias oo='dotbat open'
+alias oconfig='dotbat config --show'
+alias octl='dotbat'
+alias miyori='dotbat open miyori-ai'
+
+# Work, school, and personal directories stay separate.
+_dotbat_workspace() {
+  local name="$1"
+  local root="${DOTBAT_PROJECTS_HOME:-$HOME/Projects}"
+  local directory="$root/$name"
+  [[ -n "$name" ]] || return 2
+  mkdir -p "$directory" || return 1
+  if command -v tmux >/dev/null 2>&1; then
+    if [[ -n "${TMUX:-}" ]]; then
+      tmux new-window -n "$name" -c "$directory"
+    else
+      tmux new-session -A -s "dotbat-$name" -c "$directory"
+    fi
+  else
+    cd "$directory"
+  fi
+}
+bw() { _dotbat_workspace Work }
+bs() { _dotbat_workspace School }
+bp() { _dotbat_workspace Personal }
 alias t='tmux'
 alias ta='tmux attach -t'
 alias tn='tmux new-session -s'
@@ -100,11 +121,11 @@ bindkey '\e[3~' delete-char
 if [[ -n "${HOMEBREW_PREFIX:-}" ]]; then
   [[ -r "$HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]] && source "$HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
 fi
-[[ -f "$HOME/.config/orrery/overrides.zsh" ]] && source "$HOME/.config/orrery/overrides.zsh"
+[[ -f "$HOME/.config/dotbat/overrides.zsh" ]] && source "$HOME/.config/dotbat/overrides.zsh"
 if [[ -n "${HOMEBREW_PREFIX:-}" ]]; then
   [[ -r "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]] && source "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
 fi
 
 if [[ -t 1 && "${ORRERY_WELCOME:-1}" = "1" ]]; then
-  printf '\033[38;2;139;124;246m◆\033[0m \033[38;2;196;181;253mOrrery\033[0m · \033[38;2;107;104;128mtype "orrery" for commands\033[0m\n'
+  printf '\033[38;2;139;124;246m◆\033[0m \033[38;2;196;181;253m.Bat\033[0m · \033[38;2;107;104;128mtype "dotbat" for commands\033[0m\n'
 fi
