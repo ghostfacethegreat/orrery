@@ -1,4 +1,4 @@
-# Orrery roadmap
+# .Bat roadmap
 
 This roadmap keeps the project small enough to maintain while leaving room to grow into a dependable workstation product. A milestone is complete only when its behavior is documented and tested, not merely when a package is listed.
 
