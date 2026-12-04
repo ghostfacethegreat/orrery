@@ -27,6 +27,9 @@ jobs:
       - name: Shellcheck wrappers
         if: runner.os == 'Linux'
         run: shellcheck bootstrap.sh install.sh uninstall.sh scripts/check.sh
+      - name: Check Homebrew formula syntax
+        if: runner.os == 'macOS'
+        run: ruby -c Formula/dotbat.rb
       - name: Run checks
         env:
           PYTHONPATH: lib
