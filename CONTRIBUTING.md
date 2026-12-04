@@ -1,6 +1,6 @@
-# Contributing to Orrery
+# Contributing to .Bat
 
-Thanks for helping improve Orrery. The project values small, tested changes and safe behavior on real developer machines.
+Thanks for helping improve .Bat. The project values small, tested changes and safe behavior on real developer machines.
 
 ## Before opening a change
 
@@ -11,7 +11,7 @@ Thanks for helping improve Orrery. The project values small, tested changes and 
 
 ## Local checks
 
-Orrery's test suite uses temporary home/config/state directories and does not install packages or modify real dotfiles.
+.Bat's test suite uses temporary home/config/state directories and does not install packages or modify real dotfiles.
 
 ```sh
 PYTHONPATH=lib ./scripts/check.sh
