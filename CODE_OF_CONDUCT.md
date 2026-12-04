@@ -1,6 +1,6 @@
 # Community Code of Conduct
 
-Orrery's community is intended to be welcoming, practical, and safe for developers with different backgrounds and experience levels.
+.Bat's community is intended to be welcoming, practical, and safe for developers with different backgrounds and experience levels.
 
 ## Expected behavior
 
@@ -22,4 +22,4 @@ Maintainers may edit or remove content, restrict participation, or remove commun
 
 Report concerns through the repository's GitHub contact surface or directly to the repository owner. Do not post private security details, credentials, or personal information in public issues.
 
-This code applies to repository issues, pull requests, discussions, and any official community space operated for Orrery.
+This code applies to repository issues, pull requests, discussions, and any official community space operated for .Bat.
