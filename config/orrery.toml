@@ -1,4 +1,4 @@
-# Orrery — personal workstation configuration
+# .Bat — personal workstation configuration
 #
 # This file holds the defaults for the Orrery checkout. Put personal overrides
 # in ~/.config/orrery/orrery.toml; they are merged on top of this file and are
@@ -37,7 +37,7 @@ luau = false
 pytorch = false # never installed automatically (large download)
 
 [appearance]
-theme = "orrery-violet"
+theme = "bat-midnight"
 welcome = true
 nerd_fonts = true
 
