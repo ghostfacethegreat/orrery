@@ -1,4 +1,4 @@
-# Orrery application catalog
+# .Bat application catalog
 #
 # Every application Orrery knows how to detect or install lives here. Tiers are
 # cumulative: minimal ⊆ standard ⊆ full. Apps with tiers = [] are never
@@ -389,6 +389,16 @@ tiers = ["full"]
 category = "Languages"
 description = "Go toolchain for systems and service development."
 url = "https://go.dev"
+
+[[app]]
+name = "nushell"
+kind = "formula"
+package = "nushell"
+command = "nu"
+tiers = ["full"]
+category = "Shell"
+description = "Optional structured-data shell for querying JSON, YAML, and SQLite from the terminal."
+url = "https://www.nushell.sh"
 
 [[app]]
 name = "lua"
