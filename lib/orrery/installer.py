@@ -198,6 +198,10 @@ class Installer:
         step("Dotfiles")
         for destination_rel, source_rel in MANAGED_TARGETS.items():
             source = os.path.join(self.paths.repo, source_rel)
+            if destination_rel == ".config/starship.toml":
+                themed = os.path.join(self.paths.repo, "dotfiles", "starship", "themes", self.config.theme + ".toml")
+                if os.path.isfile(themed):
+                    source = themed
             destination = os.path.join(self.paths.home, destination_rel)
             if not os.path.exists(source):
                 warn("Missing source: {0}".format(source_rel))
@@ -336,7 +340,7 @@ class Installer:
                 info("- {0}".format(item))
         say()
         info("Next: open a new terminal, or run: source ~/.zshrc")
-        info("Then: orrery doctor")
+        info("Then: dotbat doctor")
         say()
 
 
