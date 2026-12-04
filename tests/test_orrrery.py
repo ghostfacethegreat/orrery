@@ -105,6 +105,8 @@ class TestConfig(TempHome):
     def test_defaults_valid(self):
         cfg = config_module.load(root=str(ROOT), user_path=str(Path(self.tmp.name) / "missing.toml"))
         self.assertEqual(cfg.tier, "standard")
+        self.assertEqual(cfg.theme, "bat-midnight")
+        self.assertTrue(cfg.enabled("nushell") is False)
         self.assertGreater(len(cfg.apps), 20)
         self.assertTrue(cfg.enabled("starship"))
         self.assertTrue(cfg.enabled("uv"))
@@ -122,6 +124,7 @@ class TestConfig(TempHome):
         self.assertFalse(minimal.enabled("atuin"))
         self.assertTrue(full.enabled("atuin"))
         self.assertTrue(full.enabled("herdr"))
+        self.assertTrue(full.enabled("nushell"))
         self.assertTrue(full.enabled("lua"))
 
     def test_user_override_wins(self):
@@ -212,7 +215,7 @@ class TestCLI(TempHome):
         self.assertIn("doctor", help_proc.stdout)
         default = self.cli()
         self.assertEqual(default.returncode, 0)
-        self.assertIn("orrery doctor", default.stdout)
+        self.assertIn("dotbat doctor", default.stdout)
 
     def test_config_validate_show_and_path(self):
         valid = self.cli("config", "--validate")
@@ -247,7 +250,7 @@ class TestCLI(TempHome):
         self.assertIn("Dry run complete", result.stdout)
         self.assertEqual(zshrc.read_text(), "export SAFE=yes\n")
         self.assertFalse(list(self.state_home.glob("**/manifest.json")))
-        self.assertFalse((self.bin_dir / "orrery").exists())
+        self.assertFalse((self.bin_dir / "dotbat").exists())
 
     def test_real_install_in_temp_home(self):
         # Disable every application so no package manager is invoked; the
@@ -261,11 +264,11 @@ class TestCLI(TempHome):
         zshrc.write_text("export USER_LINE=1\n")
         result = self.cli("install", "--minimal")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Orrery install complete", result.stdout)
+        self.assertIn(".Bat install complete", result.stdout)
         self.assertTrue(zshrc.read_text().startswith("export USER_LINE=1\n"))
         self.assertIn("# >>> orrery initialize >>>", zshrc.read_text())
         self.assertTrue((self.home / ".tmux.conf").is_symlink())
-        self.assertTrue((self.bin_dir / "orrery").is_symlink())
+        self.assertTrue((self.bin_dir / "dotbat").is_symlink())
         manifests = list(self.state_home.glob("**/manifest.json"))
         self.assertTrue(manifests, "expected a backup manifest")
         backup = json.loads(manifests[0].read_text())
@@ -294,7 +297,7 @@ class TestCLI(TempHome):
 
     def test_doctor_runs_in_temp_home(self):
         result = self.cli("doctor")
-        self.assertIn("Orrery Doctor", result.stdout)
+        self.assertIn(".Bat Doctor", result.stdout)
         self.assertIn("Core tools", result.stdout)
 
 
