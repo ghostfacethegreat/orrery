@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-labelledby="title">
+  <title id="title">.Bat mark</title>
+  <rect width="192" height="192" rx="42" fill="#080A12"/>
+  <path d="M96 24 L49 51 L14 37 L28 83 L10 116 L57 105 L77 151 L96 119 L115 151 L135 105 L182 116 L164 83 L178 37 L143 51 Z" fill="#B9F754"/>
+  <path d="M96 46 L96 137 M62 64 L82 90 M130 64 L110 90" fill="none" stroke="#080A12" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="75" cy="73" r="6" fill="#080A12"/><circle cx="117" cy="73" r="6" fill="#080A12"/>
+</svg>
