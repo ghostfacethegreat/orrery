@@ -1,10 +1,10 @@
 # .Bat — personal workstation configuration
 #
-# This file holds the defaults for the Orrery checkout. Put personal overrides
-# in ~/.config/orrery/orrery.toml; they are merged on top of this file and are
+# This file holds the defaults for the .Bat workstation checkout. Put personal overrides
+# in ~/.config/orrery/orrery.toml (legacy-compatible location); they are merged on top of this file and are
 # never overwritten by an update.
 #
-# Validate changes with:  orrery config --validate
+# Validate changes with:  dotbat config --validate
 # Inspect the result with: orrery config --show
 
 schema_version = 1
@@ -42,7 +42,7 @@ welcome = true
 nerd_fonts = true
 
 [paths]
-# Directories scanned by `orrery projects`. Only existing directories are read.
+# Directories scanned by `dotbat projects`. Only existing directories are read.
 projects = [
   "~/Projects",
   "~/Developer",
@@ -52,7 +52,7 @@ projects = [
 ]
 
 [editor]
-nvim_profile = "orrery" # orrery (fast, built in) | lazyvim (plugin-based)
+nvim_profile = "orrery" # built-in config | lazyvim (plugin-based starter)
 agent = "opencode"
 visual = "cursor"
 
