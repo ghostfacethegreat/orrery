@@ -1,6 +1,6 @@
 # Community and Discord operations
 
-Orrery is intended to grow through useful documentation, reproducible issues, small pull requests, and a welcoming developer community. GitHub remains the source of truth for code, bugs, feature proposals, releases, and decisions. Discord should make collaboration easier, not become a second issue tracker.
+.Bat is intended to grow through useful documentation, reproducible issues, small pull requests, and a welcoming developer community. GitHub remains the source of truth for code, bugs, feature proposals, releases, and decisions. Discord should make collaboration easier, not become a second issue tracker.
 
 > **Server status:** this document is the launch and moderation plan. It does not create a Discord server or publish an invite link.
 
