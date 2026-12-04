@@ -1,6 +1,6 @@
 # Small-gig and payment workflow
 
-Orrery is a development workstation, not a payment processor. It does not collect money, store payment credentials, or move funds. This playbook keeps small software jobs organized while leaving the actual payment to a verified provider chosen by the maintainer.
+.Bat is a development workstation, not a payment processor. It does not collect money, store payment credentials, or move funds. This playbook keeps small software jobs organized while leaving the actual payment to a verified provider chosen by the maintainer.
 
 ## A simple client flow
 
@@ -34,4 +34,4 @@ The invoice template intentionally uses a placeholder for the official payment l
 
 Keep the core workstation free and useful. When a real funding channel is configured, add its verified link through GitHub's funding metadata and the README. Possible channels include recurring sponsorship, one-time donations, paid setup help, and clearly scoped customization work. Do not create a paid tier that withholds security fixes or makes a basic install unusable.
 
-For a future billing integration, start with hosted payment links and provider-managed checkout. Do not store or process raw card data in Orrery. The provider, account, fees, and payout route must be selected and approved before any integration is enabled.
+For a future billing integration, start with hosted payment links and provider-managed checkout. Do not store or process raw card data in .Bat. The provider, account, fees, and payout route must be selected and approved before any integration is enabled.
