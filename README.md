@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://project68101.websitepublisher.ai">Live website</a> · <a href="https://project68101.websitepublisher.ai/terminal-guide.html">Terminal guide</a> · <a href="https://github.com/ghostfacethegreat/orrery/pull/1">Preview PR</a>
+  <a href="https://project68101.websitepublisher.ai">Live website</a> · <a href="https://project68101.websitepublisher.ai/terminal-guide.html">Terminal guide</a> · <a href="https://github.com/ghostfacethegreat/orrery/issues">Report an issue</a>
 </p>
 
 <p align="center">
@@ -232,7 +232,7 @@ See [docs/GROWTH.md](docs/GROWTH.md) for a practical, non-spammy launch plan cov
 ## Build and test
 
 ```sh
-git clone -b feat/workstation-polish-and-community https://github.com/ghostfacethegreat/orrery.git
+git clone https://github.com/ghostfacethegreat/orrery.git
 cd orrery
 PYTHONPATH=lib ./scripts/check.sh
 ```
