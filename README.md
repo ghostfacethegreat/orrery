@@ -22,6 +22,7 @@
 <p align="center">
   <a href="#quick-install">Install .Bat</a> ·
   <a href="docs/TERMINAL_GUIDE.md">Terminal guide</a> ·
+  <a href="docs/OPENCODE.md">Free OpenCode setup</a> ·
   <a href="docs/ROADMAP.md">Roadmap</a> ·
   <a href="docs/COMMUNITY.md">Community</a>
 </p>
@@ -108,6 +109,20 @@ The catalog is the source of truth. It detects commands and app bundles before a
 | Git | GitHub CLI, Git, Lazygit, Git Delta |
 
 Some entries are optional extras or require their own initial setup. Agent runtimes are detected but are not silently authenticated. For example, Pi and OpenCode can perform privileged actions on your files, so review their own permissions and configuration.
+
+## Free AI coding with OpenCode
+
+OpenCode is .Bat's default terminal coding agent. You do **not** need Claude Code, a Claude subscription, or a paid OpenCode Go plan to use this workstation.
+
+Start OpenCode from the project directory:
+
+```sh
+opencode
+```
+
+For a free hosted model, connect a provider that currently has a $0 tier, then select only a model shown as free in `/models`. The [OpenCode setup guide](docs/OPENCODE.md) covers Google AI Studio's free tier, OpenCode's rotating free-model offers, and cost guardrails.
+
+Free tiers have quotas and can change. .Bat never installs a model, stores provider keys, adds credits, or enables auto-recharge for you.
 
 ## Work, School, Personal
 
