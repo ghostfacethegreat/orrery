@@ -1,0 +1,48 @@
+name: Bug report
+description: Report a reproducible problem with Orrery.
+title: "[Bug]: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include passwords, access tokens, provider credentials, private client data, or other secrets."
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and architecture
+      placeholder: "macOS 15.x, Apple silicon"
+    validations:
+      required: true
+  - type: input
+    id: profile
+    attributes:
+      label: Orrery profile
+      placeholder: "minimal / standard / full"
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command or action
+      description: What did you run or click?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Relevant diagnostics
+      description: Include useful output from "orrery doctor" and redact personal paths or private information.
+    validations:
+      required: false

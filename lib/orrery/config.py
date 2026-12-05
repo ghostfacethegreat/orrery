@@ -19,9 +19,9 @@ CHAIN = {
     "full": ("minimal", "standard", "full"),
 }
 APP_KINDS = ("formula", "cask", "npm", "manual")
-THEMES = ("orrery-violet",)
+THEMES = ("bat-midnight", "bat-ultraviolet", "bat-ice")
 NVIM_PROFILES = ("orrery", "lazyvim")
-AGENTS = ("opencode", "pi", "codex", "claude", "cursor")
+AGENTS = ("opencode", "pi", "codex", "claude", "gemini", "hermes", "cursor")
 DEVELOPMENT_KEYS = ("python", "node", "lua", "luau", "pytorch")
 
 
@@ -92,7 +92,7 @@ class Config:
 
     @property
     def theme(self) -> str:
-        return str(self.data.get("appearance", {}).get("theme") or "orrery-violet")
+        return str(self.data.get("appearance", {}).get("theme") or "bat-midnight")
 
     @property
     def welcome(self) -> bool:

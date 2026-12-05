@@ -13,7 +13,7 @@ for arg in "$@"; do
       cat <<'EOF'
 Usage: ./uninstall.sh [--dry-run]
 
-Removes Orrery-managed shell integration and symlinks that point into this
+Removes .Bat-managed shell integration and symlinks that point into this
 checkout. It does not uninstall Homebrew packages, delete backups, or remove
 your personal ~/.config/orrery/orrery.toml.
 EOF
@@ -41,11 +41,12 @@ if os.path.isfile(zshrc):
         elif updated:
             updated += '\n'
         if dry_run:
-            print('would remove Orrery block from ~/.zshrc')
+            print('would remove managed block from ~/.zshrc')
         else:
             open(zshrc, 'w', encoding='utf-8').write(updated)
-            print('removed Orrery block from ~/.zshrc')
+            print('removed managed block from ~/.zshrc')
 targets = [
+    os.path.join(home, '.local/bin/dotbat'),
     os.path.join(home, '.local/bin/orrery'),
     os.path.join(home, '.config/starship.toml'),
     os.path.join(home, '.tmux.conf'),

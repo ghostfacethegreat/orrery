@@ -1,4 +1,4 @@
-"""Orrery command-line interface."""
+""".Bat command-line interface."""
 
 from __future__ import annotations
 
@@ -38,8 +38,8 @@ def main(argv: Optional[List[str]] = None) -> int:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="orrery", description="Orrery — personal macOS workstation")
-    parser.add_argument("--version", action="version", version="orrery " + __version__)
+    parser = argparse.ArgumentParser(prog="dotbat", description=".Bat — personal macOS workstation")
+    parser.add_argument("--version", action="version", version="dotbat " + __version__)
     sub = parser.add_subparsers(dest="command")
 
     p_install = sub.add_parser("install", help="Install or reconcile the workstation")
@@ -49,7 +49,7 @@ def _parser() -> argparse.ArgumentParser:
     p_doctor = sub.add_parser("doctor", help="Check environment and configuration")
     p_doctor.set_defaults(func=cmd_doctor)
 
-    p_update = sub.add_parser("update", help="Pull latest Orrery and reconcile")
+    p_update = sub.add_parser("update", help="Pull latest .Bat and reconcile")
     p_update.add_argument("--dry-run", action="store_true")
     p_update.set_defaults(func=cmd_update)
 
@@ -83,7 +83,7 @@ def _parser() -> argparse.ArgumentParser:
     p_backups.set_defaults(func=cmd_backups)
 
     p_restore = sub.add_parser("restore", help="Restore a backup by id")
-    p_restore.add_argument("id", help="Backup id from `orrery backups`")
+    p_restore.add_argument("id", help="Backup id from `dotbat backups`")
     p_restore.add_argument("--dry-run", action="store_true")
     p_restore.set_defaults(func=cmd_restore)
 
@@ -103,17 +103,17 @@ def _add_install_flags(parser: argparse.ArgumentParser) -> None:
 
 def cmd_default(args: argparse.Namespace) -> int:
     say()
-    say(STYLE.heading("Orrery") + STYLE.muted("  " + __version__))
+    say(STYLE.heading(".Bat") + STYLE.muted("  " + __version__))
     say(STYLE.muted("  Your tools. Your workflow. Your universe."))
     say()
     rows = [
-        ("orrery doctor", "Check your environment"),
-        ("orrery install", "Install or reconcile apps and dotfiles"),
-        ("orrery update", "Pull latest Orrery and reconcile"),
-        ("orrery config --show", "Inspect resolved configuration"),
-        ("orrery apps", "Show application status"),
-        ("orrery projects", "List configured projects"),
-        ("orrery open <name>", "Open a project in your editor"),
+        ("dotbat doctor", "Check your environment"),
+        ("dotbat install", "Install or reconcile apps and dotfiles"),
+        ("dotbat update", "Pull latest .Bat and reconcile"),
+        ("dotbat config --show", "Inspect resolved configuration"),
+        ("dotbat apps", "Show application status"),
+        ("dotbat projects", "List configured projects"),
+        ("dotbat open <name>", "Open a project in your editor"),
     ]
     for cmd, desc in rows:
         say("  {0:<24} {1}".format(STYLE.accent(cmd), desc))
@@ -139,7 +139,7 @@ def cmd_update(args: argparse.Namespace) -> int:
     if not os.path.isdir(os.path.join(paths.repo, ".git")):
         fail("{0} is not a git repository".format(display_path(paths.repo)))
         return 1
-    say(STYLE.heading("Updating Orrery"))
+    say(STYLE.heading("Updating .Bat"))
     if args.dry_run:
         info("Would run: git -C {0} pull --ff-only".format(paths.repo))
     else:
@@ -228,7 +228,7 @@ def cmd_open(args: argparse.Namespace) -> int:
     cfg = load()
     target = args.target
     if not target:
-        fail("Usage: orrery open <name-or-path>")
+        fail("Usage: dotbat open <name-or-path>")
         return 2
     candidate = os.path.abspath(os.path.expanduser(target))
     if not os.path.exists(candidate):

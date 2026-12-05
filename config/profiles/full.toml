@@ -1,6 +1,6 @@
 name = "Full"
 tier = "full"
-description = "Everything in standard plus the full video ecosystem and Lua tooling."
+description = "Everything in standard plus the video setup's agent multiplexer tools, Nushell, and Lua/Luau tooling."
 
 [development]
 lua = true

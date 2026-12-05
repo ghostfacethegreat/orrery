@@ -1,4 +1,4 @@
-"""Environment diagnostics for Orrery."""
+"""Environment diagnostics for .Bat."""
 
 from __future__ import annotations
 
@@ -23,9 +23,9 @@ def run_doctor(root: str = None) -> int:
     state = load_state(paths)
 
     say()
-    say(STYLE.heading("Orrery Doctor"))
+    say(STYLE.heading(".Bat Doctor"))
     rule()
-    _row("Orrery", __version__)
+    _row(".Bat", __version__)
     _row("macOS", platform.mac_ver()[0] or platform.platform())
     _row("Arch", platform.machine())
     _row("Shell", os.environ.get("SHELL", ""))
@@ -79,7 +79,7 @@ def run_doctor(root: str = None) -> int:
 
     if missing:
         warn("Missing enabled apps: {0}".format(", ".join(missing)))
-        say("  Run: orrery install")
+        say("  Run: dotbat install")
     else:
         ok("All enabled applications are present")
     say()
@@ -92,7 +92,7 @@ def _has_block(path: str) -> bool:
             text = handle.read()
     except OSError:
         return False
-    return "# >>> orrery initialize >>>" in text and "# <<< orrery initialize <<<" in text
+    return "# >>> dotbat initialize >>>" in text and "# <<< dotbat initialize <<<" in text
 
 
 def _row(label: str, value: str) -> None:

@@ -105,9 +105,17 @@ class TestConfig(TempHome):
     def test_defaults_valid(self):
         cfg = config_module.load(root=str(ROOT), user_path=str(Path(self.tmp.name) / "missing.toml"))
         self.assertEqual(cfg.tier, "standard")
+        self.assertEqual(cfg.theme, "bat-midnight")
+        self.assertTrue(cfg.enabled("nushell") is False)
         self.assertGreater(len(cfg.apps), 20)
         self.assertTrue(cfg.enabled("starship"))
+        self.assertTrue(cfg.enabled("uv"))
+        self.assertTrue(cfg.enabled("zsh-autosuggestions"))
+        self.assertTrue(cfg.enabled("zsh-syntax-highlighting"))
+        self.assertTrue(cfg.enabled("rustup"))
         self.assertTrue(cfg.enabled("ghostty"))
+        self.assertIsNotNone(cfg.app("goose"))
+        self.assertIsNotNone(cfg.app("hermes"))
         self.assertFalse(cfg.enabled("herdr"))
 
     def test_tier_enables_cumulative_set(self):
@@ -116,14 +124,16 @@ class TestConfig(TempHome):
         self.assertFalse(minimal.enabled("atuin"))
         self.assertTrue(full.enabled("atuin"))
         self.assertTrue(full.enabled("herdr"))
+        self.assertTrue(full.enabled("nushell"))
         self.assertTrue(full.enabled("lua"))
 
     def test_user_override_wins(self):
         override = Path(self.tmp.name) / "override.toml"
-        override.write_text('[applications]\nherdr = true\n[editor]\nnvim_profile = "lazyvim"\n')
+        override.write_text('[applications]\nherdr = true\n[editor]\nnvim_profile = "lazyvim"\nagent = "hermes"\n')
         cfg = config_module.load(root=str(ROOT), user_path=str(override))
         self.assertTrue(cfg.enabled("herdr"))
         self.assertEqual(cfg.nvim_profile, "lazyvim")
+        self.assertEqual(cfg.agent, "hermes")
 
     def test_rejects_unknown_app_and_bad_value(self):
         bad = Path(self.tmp.name) / "bad.toml"
@@ -205,7 +215,7 @@ class TestCLI(TempHome):
         self.assertIn("doctor", help_proc.stdout)
         default = self.cli()
         self.assertEqual(default.returncode, 0)
-        self.assertIn("orrery doctor", default.stdout)
+        self.assertIn("dotbat doctor", default.stdout)
 
     def test_config_validate_show_and_path(self):
         valid = self.cli("config", "--validate")
@@ -240,7 +250,7 @@ class TestCLI(TempHome):
         self.assertIn("Dry run complete", result.stdout)
         self.assertEqual(zshrc.read_text(), "export SAFE=yes\n")
         self.assertFalse(list(self.state_home.glob("**/manifest.json")))
-        self.assertFalse((self.bin_dir / "orrery").exists())
+        self.assertFalse((self.bin_dir / "dotbat").exists())
 
     def test_real_install_in_temp_home(self):
         # Disable every application so no package manager is invoked; the
@@ -254,11 +264,11 @@ class TestCLI(TempHome):
         zshrc.write_text("export USER_LINE=1\n")
         result = self.cli("install", "--minimal")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Orrery install complete", result.stdout)
+        self.assertIn(".Bat install complete", result.stdout)
         self.assertTrue(zshrc.read_text().startswith("export USER_LINE=1\n"))
         self.assertIn("# >>> orrery initialize >>>", zshrc.read_text())
         self.assertTrue((self.home / ".tmux.conf").is_symlink())
-        self.assertTrue((self.bin_dir / "orrery").is_symlink())
+        self.assertTrue((self.bin_dir / "dotbat").is_symlink())
         manifests = list(self.state_home.glob("**/manifest.json"))
         self.assertTrue(manifests, "expected a backup manifest")
         backup = json.loads(manifests[0].read_text())
@@ -287,8 +297,71 @@ class TestCLI(TempHome):
 
     def test_doctor_runs_in_temp_home(self):
         result = self.cli("doctor")
-        self.assertIn("Orrery Doctor", result.stdout)
+        self.assertIn(".Bat Doctor", result.stdout)
         self.assertIn("Core tools", result.stdout)
+
+
+class TestBootstrapSafety(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory(prefix="orrery-bootstrap-")
+        self.addCleanup(self.tmp.cleanup)
+        self.checkout = Path(self.tmp.name) / "checkout"
+        self.checkout.mkdir()
+        subprocess.run(["git", "init", str(self.checkout)], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        subprocess.run(["git", "-C", str(self.checkout), "config", "user.name", "Orrery Tests"], check=True)
+        subprocess.run(["git", "-C", str(self.checkout), "config", "user.email", "orrery-tests@example.invalid"], check=True)
+        (self.checkout / "tracked.txt").write_text("base\n")
+        subprocess.run(["git", "-C", str(self.checkout), "add", "tracked.txt"], check=True)
+        subprocess.run(["git", "-C", str(self.checkout), "commit", "-m", "initial"], check=True, stdout=subprocess.PIPE)
+        subprocess.run(["git", "-C", str(self.checkout), "branch", "-M", "main"], check=True, stdout=subprocess.PIPE)
+        subprocess.run(
+            ["git", "-C", str(self.checkout), "remote", "add", "origin", "https://example.invalid/orrery.git"],
+            check=True,
+        )
+
+    def run_bootstrap(self) -> subprocess.CompletedProcess:
+        env = os.environ.copy()
+        env.update(
+            {
+                "ORRERY_HOME": str(self.checkout),
+                "ORRERY_REPO": "https://example.invalid/orrery.git",
+                "ORRERY_BRANCH": "main",
+            }
+        )
+        return subprocess.run(
+            ["sh", str(ROOT / "bootstrap.sh")],
+            env=env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+
+    def test_dirty_checkout_is_refused_without_discarding_changes(self):
+        local_file = self.checkout / "my-local-work.txt"
+        local_file.write_text("keep this\n")
+        result = self.run_bootstrap()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("local changes", result.stderr)
+        self.assertEqual(local_file.read_text(), "keep this\n")
+
+    def test_wrong_branch_is_refused_before_fetch(self):
+        subprocess.run(
+            ["git", "-C", str(self.checkout), "checkout", "-b", "experiment"],
+            check=True,
+            stdout=subprocess.PIPE,
+        )
+        result = self.run_bootstrap()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("expected 'main'", result.stderr)
+        self.assertEqual(
+            subprocess.run(
+                ["git", "-C", str(self.checkout), "branch", "--show-current"],
+                check=True,
+                text=True,
+                stdout=subprocess.PIPE,
+            ).stdout.strip(),
+            "experiment",
+        )
 
 
 class TestUtility(unittest.TestCase):

@@ -1,13 +1,13 @@
 # Architecture
 
-Orrery separates the shell entry points from all decision logic.
+.Bat separates the shell entry points from all decision logic.
 
 ## Entry points
 
 - `bootstrap.sh` — small POSIX script used by the one-command installer. Clones/updates the checkout and delegates.
 - `install.sh` — sets `ORRERY_ROOT` and `PYTHONPATH`, then calls `python3 -m orrery install`.
 - `uninstall.sh` — removes only managed symlinks and the marked `~/.zshrc` block.
-- `bin/orrery` — CLI launcher used by the installed `~/.local/bin/orrery` symlink.
+- `bin/dotbat` — public CLI launcher installed as `~/.local/bin/dotbat`.
 
 ## Python package (`lib/orrery/`)
 
