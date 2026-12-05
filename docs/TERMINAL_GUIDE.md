@@ -74,6 +74,12 @@ The included config uses tmux-resurrect, continuum, SessionX and Floax. You can 
 
 Agent tools can execute commands and change files. Review each tool's permission model before using it on important data. In particular, Pi may run with broad local permissions depending on configuration.
 
+## OpenCode: free-first setup
+
+OpenCode is the default coding agent in .Bat. Run `opencode` from the repository you want to work on. You do not need Claude Code installed or a Claude subscription.
+
+For hosted inference, use a provider's explicitly free tier and choose a model marked **Free** or **$0** in `/models`. See [the OpenCode free setup guide](OPENCODE.md) for the current provider steps and privacy/cost caveats.
+
 ## Neovim and LazyVim
 
 The built-in Neovim config is the safe default. To use LazyVim, back up an existing `~/.config/nvim` first, then follow the [official starter instructions](https://www.lazyvim.org/installation) and set:
