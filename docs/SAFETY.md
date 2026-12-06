@@ -18,7 +18,7 @@
 
 ## What is managed
 
-A small, explicit list of dotfiles is symlinked into the checkout. Existing installations keep the historical `~/.config/orrery` and `~/.local/state/orrery` data directories when present so a product rename does not strand user settings or backups. Before replacing anything, the existing path is moved into `~/.local/state/orrery/backups/<timestamp>/`. `~/.zshrc` is copied to the backup before the managed block is appended or refreshed; all content outside the markers is retained byte-for-byte.
+A small, explicit list of dotfiles is symlinked into the checkout. New installations use `~/.config/dotbat` and `~/.local/state/dotbat`; existing installations keep the historical `~/.config/orrery` and `~/.local/state/orrery` data directories when present so a product rename does not strand user settings or backups. Before replacing anything, the existing path is moved into `<state-dir>/backups/<timestamp>/`. `~/.zshrc` is copied to the backup before the managed block is appended or refreshed; all content outside the markers is retained byte-for-byte.
 
 ## Restore semantics
 

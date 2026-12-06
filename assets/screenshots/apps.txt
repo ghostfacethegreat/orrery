@@ -1,38 +1,51 @@
-  NAME        CATEGORY    ENABLED  STATUS   DESCRIPTION                                                        
-  ──────────  ──────────  ───────  ───────  ───────────────────────────────────────────────────────────────────
-  git         Foundation  on       present  Distributed version control.                                       
-  gh          Foundation  on       present  GitHub command-line client.                                        
-  starship    Shell       on       missing  Fast, minimal cross-shell prompt.                                  
-  tmux        Terminal    on       missing  Terminal multiplexer and persistent sessions.                      
-  neovim      Editor      on       missing  Terminal editor with a fast, extensible core.                      
-  mise        Toolchain   on       missing  Polyglot runtime and project environment manager.                  
-  zoxide      Navigation  on       missing  Frecency-based directory navigation.                               
-  fzf         Navigation  on       missing  Fuzzy finder used across the shell and tmux.                       
-  ripgrep     Search      on       missing  Fast recursive search that respects .gitignore.                    
-  fd          Search      on       missing  Simple, fast alternative to find.                                  
-  bat         Files       on       missing  cat with syntax highlighting and Git integration.                  
-  eza         Files       on       missing  Modern replacement for ls with icons and Git status.               
-  jq          Files       on       present  Command-line JSON processor.                                       
-  python      Languages   on       present  Python runtime. An existing python3 satisfies this entry.          
-  node        Languages   on       present  Node.js runtime. An existing node satisfies this entry.            
-  atuin       Shell       on       missing  Searchable, optional-sync shell history.                           
-  sesh        Terminal    on       missing  Smart tmux session manager backed by zoxide.                       
-  superfile   Files       on       missing  Modern terminal file manager.                                      
-  television  Navigation  on       missing  Fuzzy finder with channels and a TUI.                              
-  workmux     Agents      on       missing  Git worktrees and tmux windows for parallel agent work.            
-  worktrunk   Agents      on       missing  CLI for managing Git worktrees around AI agent workflows.          
-  lazygit     Git         on       missing  Terminal UI for everyday Git operations.                           
-  opencode    Agents      on       present  Primary terminal coding agent.                                     
-  ghostty     Terminal    on       missing  GPU-accelerated terminal emulator. Optional alongside Terminal.app.
-  cursor      Editor      on       present  Graphical editor. Existing settings are preserved.                 
-  nerd-font   Appearance  on       missing  JetBrains Mono Nerd Font for prompt and tmux glyphs.               
-  rojo        Languages   on       missing  Roblox project build tool.                                         
-  herdr       Terminal    off      off      Agent-aware terminal multiplexer. An alternative to tmux.          
-  tuios       Terminal    off      off      Terminal UI workspace manager for remote sessions.                 
-  pi          Agents      off      off      Minimal, extensible coding agent harness.                          
-  lua         Languages   off      off      Lua interpreter.                                                   
-  luau        Languages   off      off      Roblox's gradually typed Lua dialect.                              
-  wallspace   Desktop     off      present  Live wallpaper application. Not required for development.          
-  thock       Desktop     off      present  Mechanical keyboard sounds. Not required for development.          
-  vorssaint   Desktop     off      present  Open-source macOS menu bar toolkit.                                
-  icey        Desktop     off      present  Open-source menu bar manager. Distributed outside Homebrew.        
+  NAME                     CATEGORY    ENABLED  STATUS   DESCRIPTION                                                                          
+  ───────────────────────  ──────────  ───────  ───────  ─────────────────────────────────────────────────────────────────────────────────────
+  git                      Foundation  on       present  Distributed version control.                                                         
+  gh                       Foundation  on       present  GitHub command-line client.                                                          
+  starship                 Shell       on       missing  Fast, minimal cross-shell prompt.                                                    
+  tmux                     Terminal    on       missing  Terminal multiplexer and persistent sessions.                                        
+  neovim                   Editor      on       missing  Terminal editor with a fast, extensible core.                                        
+  mise                     Toolchain   on       present  Polyglot runtime and project environment manager.                                    
+  zoxide                   Navigation  on       present  Frecency-based directory navigation.                                                 
+  fzf                      Navigation  on       present  Fuzzy finder used across the shell and tmux.                                         
+  ripgrep                  Search      on       present  Fast recursive search that respects .gitignore.                                      
+  fd                       Search      on       present  Simple, fast alternative to find.                                                    
+  bat                      Files       on       present  cat with syntax highlighting and Git integration.                                    
+  eza                      Files       on       present  Modern replacement for ls with icons and Git status.                                 
+  jq                       Files       on       present  Command-line JSON processor.                                                         
+  python                   Languages   on       present  Python runtime. An existing python3 satisfies this entry.                            
+  node                     Languages   on       present  Node.js runtime. An existing node satisfies this entry.                              
+  uv                       Languages   on       present  Fast Python package and project manager.                                             
+  zsh-autosuggestions      Shell       on       present  Fish-like inline command suggestions for zsh.                                        
+  zsh-syntax-highlighting  Shell       on       present  Highlights valid commands and syntax as you type.                                    
+  atuin                    Shell       on       missing  Searchable, optional-sync shell history.                                             
+  sesh                     Terminal    on       missing  Smart tmux session manager backed by zoxide.                                         
+  superfile                Files       on       missing  Modern terminal file manager.                                                        
+  television               Navigation  on       missing  Fuzzy finder with channels and a TUI.                                                
+  workmux                  Agents      on       missing  Git worktrees and tmux windows for parallel agent work.                              
+  worktrunk                Agents      on       missing  CLI for managing Git worktrees around AI agent workflows.                            
+  lazygit                  Git         on       missing  Terminal UI for everyday Git operations.                                             
+  git-delta                Git         on       missing  Readable, syntax-highlighted Git diffs.                                              
+  pnpm                     Languages   on       present  Fast, disk-efficient package manager for Node.js projects.                           
+  rustup                   Languages   on       present  Rustup manager; follows project rust-toolchain.toml files.                           
+  opencode                 Agents      on       present  Primary terminal coding agent.                                                       
+  ghostty                  Terminal    on       present  GPU-accelerated terminal emulator. Optional alongside Terminal.app.                  
+  cursor                   Editor      on       present  Graphical editor. Existing settings are preserved.                                   
+  nerd-font                Appearance  on       missing  JetBrains Mono Nerd Font for prompt and tmux glyphs.                                 
+  rojo                     Languages   on       missing  Roblox project build tool.                                                           
+  herdr                    Terminal    off      off      Agent-aware terminal multiplexer. An alternative to tmux.                            
+  tuios                    Terminal    off      off      Terminal UI workspace manager for remote sessions.                                   
+  pi                       Agents      off      present  Minimal, extensible coding agent harness.                                            
+  go                       Languages   off      present  Go toolchain for systems and service development.                                    
+  nushell                  Shell       off      off      Optional structured-data shell for querying JSON, YAML, and SQLite from the terminal.
+  lua                      Languages   off      off      Lua interpreter.                                                                     
+  luau                     Languages   off      off      Roblox's gradually typed Lua dialect.                                                
+  goose                    Agents      off      off      Agent runtime used by Miyori AI; install and configure separately.                   
+  hermes                   Agents      off      present  Existing Hermes agent CLI; detected without changing its configuration.              
+  codex                    Agents      off      off      OpenAI Codex CLI; install and authenticate separately.                               
+  claude                   Agents      off      present  Claude Code CLI; install and authenticate separately.                                
+  gemini                   Agents      off      present  Gemini CLI; install and authenticate separately.                                     
+  wallspace                Desktop     off      present  Live wallpaper application. Not required for development.                            
+  thock                    Desktop     off      present  Mechanical keyboard sounds. Not required for development.                            
+  vorssaint                Desktop     off      present  Open-source macOS menu bar toolkit.                                                  
+  icey                     Desktop     off      present  Open-source menu bar manager. Distributed outside Homebrew.                          

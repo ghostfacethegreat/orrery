@@ -1,0 +1,73 @@
+name: Release
+
+# Tagged releases build the native `dotbat` binary, package it with the
+# configuration/dotfiles it needs at runtime, and publish the tarball with
+# a SHA-256 checksum on the GitHub Release. Nothing is published from
+# ordinary branch pushes.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            artifact: dotbat-macos-arm64
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            artifact: dotbat-linux-x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build release binary
+        run: cargo build --release --locked --target "${{ matrix.target }}"
+      - name: Package artifact with checksum
+        run: |
+          stage="dotbat-${GITHUB_REF_NAME}-${{ matrix.artifact }}"
+          mkdir "$stage"
+          cp "target/${{ matrix.target }}/release/dotbat" "$stage/dotbat"
+          cp -R assets bin config dotfiles lib scripts templates "$stage/"
+          cp README.md LICENSE "$stage/"
+          tar -czf "$stage.tar.gz" "$stage"
+          python3 - "$stage.tar.gz" <<'PY'
+          import hashlib, pathlib, sys
+          name = sys.argv[1]
+          digest = hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest()
+          pathlib.Path(name + ".sha256").write_text(f"{digest}  {name}\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            dotbat-${{ github.ref_name }}-${{ matrix.artifact }}.tar.gz
+            dotbat-${{ github.ref_name }}-${{ matrix.artifact }}.tar.gz.sha256
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title ".Bat $GITHUB_REF_NAME" \
+            --generate-notes \
+            ./*.tar.gz ./*.tar.gz.sha256

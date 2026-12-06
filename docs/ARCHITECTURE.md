@@ -5,7 +5,7 @@
 ## Entry points
 
 - `bootstrap.sh` — small POSIX script used by the one-command installer. Clones/updates the checkout and delegates.
-- `install.sh` — sets `ORRERY_ROOT` and `PYTHONPATH`, then calls `python3 -m orrery install`.
+- `install.sh` — prefers the native Rust binary: builds `target/release/dotbat` when Cargo is available and delegates to it; otherwise sets `DOTBAT_ROOT`/`ORRERY_ROOT` and `PYTHONPATH` and calls `python3 -m orrery install` (Python fallback).
 - `uninstall.sh` — removes only managed symlinks and the marked `~/.zshrc` block.
 - `bin/dotbat` — public CLI launcher installed as `~/.local/bin/dotbat`.
 
@@ -49,7 +49,7 @@ migration gate in [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
 - `config.py` validates all user input before any action.
 - `installer.py` never deletes user content; `backup.py` moves replaced paths into a timestamped directory.
-- The only write to `~/.zshrc` is inside `# >>> orrery initialize >>>` markers.
+- The only write to `~/.zshrc` is inside `# >>> dotbat initialize >>>` markers (legacy `# >>> orrery initialize >>>` blocks are migrated in place).
 - Package installation is delegated to Homebrew or npm with explicit commands; no `sudo` and no arbitrary shell string from config.
 - `restore()` refuses to overwrite real content or foreign symlinks.
 

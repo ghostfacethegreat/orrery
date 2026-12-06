@@ -10,22 +10,24 @@
 </p>
 
 <p align="center">
-  <a href="https://project68101.websitepublisher.ai">Live website</a> · <a href="https://project68101.websitepublisher.ai/terminal-guide.html">Terminal guide</a> · <a href="https://github.com/ghostfacethegreat/orrery/issues">Report an issue</a>
+  <a href="docs/TERMINAL_GUIDE.md">Terminal guide</a> · <a href="https://github.com/ghostfacethegreat/orrery/issues">Report an issue</a>
 </p>
 
 <p align="center">
-  **One terminal. Every workspace.**
+  <strong>Your terminal. Your workflow. Your environment.</strong>
   <br>
-  A customizable macOS development station for code, school, creative projects, and AI agents.
+  A customizable macOS development workstation for code, school, creative projects, and AI agents.
 </p>
 
 <p align="center">
   <a href="#quick-install">Install .Bat</a> ·
   <a href="docs/TERMINAL_GUIDE.md">Terminal guide</a> ·
   <a href="docs/OPENCODE.md">Free OpenCode setup</a> ·
-  <a href="docs/ROADMAP.md">Roadmap</a> ·
+  <a href="ROADMAP.md">Roadmap</a> ·
   <a href="docs/COMMUNITY.md">Community</a>
 </p>
+
+> The installation website source lives in [`website/`](website/) and deploys to GitHub Pages via [`.github/workflows/pages.yml`](.github/workflows/pages.yml). The published URL will be linked here after the first successful deployment.
 
 ---
 
@@ -36,6 +38,19 @@
 It is inspired by the terminal workflow demonstrated in [this setup walkthrough](https://www.youtube.com/watch?v=QpiZOKul1U8), then organized into reproducible install profiles rather than one giant, mandatory pile of packages.
 
 **The idea:** install once, customize in TOML, keep your existing work safe, and use the same setup across machines.
+
+## Screenshots
+
+Captured from the real `dotbat` 1.1.0 binary (no mockups):
+
+<p align="center">
+  <img src="assets/screenshots/cli-home.svg" alt=".Bat command map" width="640">
+</p>
+
+Plain-text captures of actual runs live in [`assets/screenshots/`](assets/screenshots/):
+[`doctor.txt`](assets/screenshots/doctor.txt) ·
+[`apps.txt`](assets/screenshots/apps.txt) ·
+[`install-dry-run.txt`](assets/screenshots/install-dry-run.txt)
 
 ## Quick install
 
@@ -168,6 +183,13 @@ dotbat config --edit
 
 Choose a visual preset:
 
+```sh
+dotbat theme              # list themes
+dotbat theme bat-ice      # switch (updates config + managed prompt link)
+```
+
+or edit the TOML directly:
+
 ```toml
 [appearance]
 theme = "bat-midnight" # bat-midnight | bat-ultraviolet | bat-ice
@@ -175,7 +197,7 @@ welcome = true
 nerd_fonts = true
 ```
 
-Personal shell additions belong in `~/.config/dotbat/overrides.zsh`. Existing Orrery installations keep their old config/state paths so an update does not strand previous settings. New installations use the .Bat naming where possible.
+Personal shell additions belong in `~/.config/dotbat/overrides.zsh`. New installations keep their config at `~/.config/dotbat/dotbat.toml` and state under `~/.local/state/dotbat/`. Pre-rebrand Orrery installations are still honoured when present (`~/.config/orrery/orrery.toml`, `~/.local/state/orrery/`, legacy `# >>> orrery initialize >>>` shell block), so an update never strands previous settings or backups.
 
 ### Project-local language versions
 
@@ -193,18 +215,26 @@ Miyori requires Node.js 22+, pnpm 10 and the stable Rust toolchain declared in i
 ```sh
 dotbat                         # command map
 dotbat doctor                  # diagnose your workstation
-dotbat apps                    # installed/missing apps
-dotbat apps --all              # include optional tools
+dotbat setup                   # interactive wizard (alias: dotbat init)
+dotbat install --standard      # install/reconcile a profile
+dotbat install --full --dry-run
+dotbat update                  # fast-forward update + reconcile
 dotbat config --show           # resolved configuration
 dotbat config --validate       # validate preferences
 dotbat config --edit           # edit your personal TOML config
-dotbat install --standard      # install/reconcile a profile
-dotbat install --full --dry-run
-dotbat projects                # list project folders
-dotbat open miyori-ai          # open a named project
+dotbat theme                   # list themes
+dotbat theme bat-ice           # switch theme (prompt link follows)
+dotbat profile                 # list profiles (minimal/standard/full)
+dotbat profile full --apply    # switch profile and reconcile
+dotbat apps                    # installed/missing apps (alias: dotbat tools)
+dotbat apps --all              # include optional tools
+dotbat backup                  # snapshot currently managed files
 dotbat backups                 # list backups
 dotbat restore <backup-id>     # conservative restore
-dotbat update                  # fast-forward update + reconcile
+dotbat projects                # list project folders
+dotbat open miyori-ai          # open a named project
+dotbat uninstall               # remove .Bat-managed files (keeps packages/backups/config)
+dotbat uninstall --dry-run     # preview uninstall
 ```
 
 ## Safe by design
@@ -234,7 +264,7 @@ See [docs/MIYORI.md](docs/MIYORI.md) for the tested toolchain expectations and b
 - 🐛 [Report a bug](https://github.com/ghostfacethegreat/orrery/issues/new?template=bug_report.yml)
 - 🧭 [Suggest a feature](https://github.com/ghostfacethegreat/orrery/issues/new?template=feature_request.yml)
 - 🛠️ [Contributing guide](CONTRIBUTING.md)
-- 🌱 [Roadmap](docs/ROADMAP.md)
+- 🌱 [Roadmap](ROADMAP.md)
 - 🛡️ [Security reporting](SECURITY.md)
 - 💬 [Community plan](docs/COMMUNITY.md)
 
@@ -255,9 +285,12 @@ cargo test                          # native CLI tests only
 
 The test suite uses temporary home/config/state directories and does not install packages or modify your real dotfiles.
 
-The Python CLI is still the installed fallback. The native Rust `dotbat`
-binary is under active migration; see
-[docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md) for the current gate.
+The installer prefers the native Rust `dotbat` binary: `install.sh`
+builds `target/release/dotbat` when Cargo is available and links that
+binary, falling back to the Python CLI (`bin/dotbat`) in a plain source
+checkout without a Rust toolchain. See
+[docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md) for the current
+migration gate and known gaps.
 
 ## Project and income boundaries
 

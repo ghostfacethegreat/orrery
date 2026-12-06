@@ -1,71 +1,66 @@
 
-  Orrery 1.0.0
-  Your tools. Your workflow. Your universe.
+  .Bat 1.1.0
+  Your terminal. Your workflow. Your environment.
 ──────────────────────────────────────────────────────────────────
-  · Tier: minimal
-  · Root: ~/orrery
-  ! Dry run: no files, symlinks, or packages will be changed
+· Tier: minimal
+· Root: /Users/caijohnson/Developer/orrery-rust
+! Dry run: no files, symlinks, or packages will be changed
 
-  ◆ Preflight
-  ✓ Homebrew: /opt/homebrew/bin/brew
-  ✓ Git: git version 2.56.1
-  ✓ Python: Python 3.14.2
+◆ Preflight
+✓ Homebrew: /opt/homebrew/bin/brew
+✓ Git: git version 2.56.1
 
-  ◆ Applications
-  ✓ git: present
-  ✓ gh: present
-  · starship: will install via formula
-  · tmux: will install via formula
-  · neovim: will install via formula
-  · mise: will install via formula
-  · zoxide: will install via formula
-  · fzf: will install via formula
-  · ripgrep: will install via formula
-  · fd: will install via formula
-  · bat: will install via formula
-  · eza: will install via formula
-  ✓ jq: present
-  ✓ python: present
-  ✓ node: present
-  ✓ opencode: present
-  ◆ Installing Homebrew formulae
-  $ /opt/homebrew/bin/brew install --formula starship tmux neovim mise zoxide fzf ripgrep fd bat eza
-  ✓ starship
-  ✓ tmux
-  ✓ neovim
-  ✓ mise
-  ✓ zoxide
-  ✓ fzf
-  ✓ ripgrep
-  ✓ fd
-  ✓ bat
-  ✓ eza
+◆ Applications
+✓ git: present
+✓ gh: present
+· starship: will install via formula
+· tmux: will install via formula
+· neovim: will install via formula
+✓ mise: present
+✓ zoxide: present
+✓ fzf: present
+✓ ripgrep: present
+✓ fd: present
+✓ bat: present
+✓ eza: present
+✓ jq: present
+✓ python: present
+✓ node: present
+✓ uv: present
+✓ zsh-autosuggestions: present
+✓ zsh-syntax-highlighting: present
+✓ opencode: present
+◆ Installing Homebrew formulae
+  $ /opt/homebrew/bin/brew install --formula starship tmux neovim
+✓ starship
+✓ tmux
+✓ neovim
 
-  ◆ Dotfiles
-  · .config/starship.toml: would link
-  · .tmux.conf: would link
-  · .config/ghostty/config: would link
-  · .config/workmux/config.yaml: would link
-  · .config/atuin/config.toml: would link
-  · .config/sesh/sesh.toml: would link
-  · ~/.config/nvim: would link
+◆ Dotfiles
+· .config/starship.toml: would link
+· .tmux.conf: would link
+· .config/ghostty/config: would link
+· .config/workmux/config.yaml: would link
+· .config/atuin/config.toml: would link
+· .config/sesh/sesh.toml: would link
+· ~/.config/nvim: would link
 
-  ◆ Shell integration
-  ✓ ~/.zshrc: Orrery block appended
+◆ Shell integration
+✓ ~/.zshrc: .Bat block appended
 
-  ◆ tmux plugins
-  · Would clone TPM to ~/.tmux/plugins/tpm
-  · Inside tmux, press prefix + I to install plugins
+◆ tmux plugins
+· Would clone TPM to ~/.tmux/plugins/tpm
+· Inside tmux, press prefix + I to install plugins
 
-  ◆ CLI
-  · ~/.local/bin/orrery: would link
+◆ CLI
+· ~/.local/bin/dotbat: would link
 
-  ◆ User config
-  · Would create ~/.config/orrery/orrery.toml
+◆ User config
+· Would create ~/config/dotbat/dotbat.toml
 
 ──────────────────────────────────────────────────────────────────
-  ✓ Dry run complete
+✓ Dry run complete
 
-  · Next: open a new terminal, or run: source ~/.zshrc
-  · Then: orrery doctor
+· Next: open a new terminal, or run: source ~/.zshrc
+· Then: dotbat doctor
 
