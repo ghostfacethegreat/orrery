@@ -34,7 +34,7 @@ The Python implementation is not removed until the Rust binary passes:
   `~/.local/bin` until the Rust binary is the verified default.
 - `--install-homebrew` prints official instructions instead of executing the
   mutable upstream installer script.
-- Interactive setup is covered by merge/non-TTY tests, not an automated PTY test.
+- Interactive setup is covered by merge/non-TTY tests and an `expect`-based PTY test.
 - No signed or notarized release artifacts yet.
 
 ## Verification commands
