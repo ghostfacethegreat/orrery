@@ -27,7 +27,10 @@
   <a href="docs/COMMUNITY.md">Community</a>
 </p>
 
-> The installation website source lives in [`website/`](website/) and deploys to GitHub Pages via [`.github/workflows/pages.yml`](.github/workflows/pages.yml). The published URL will be linked here after the first successful deployment.
+> The installation website is live at
+> [ghostfacethegreat.github.io/orrery](https://ghostfacethegreat.github.io/orrery/)
+> (source in [`website/`](website/), deployed to GitHub Pages by
+> [`.github/workflows/pages.yml`](.github/workflows/pages.yml)).
 
 ---
 

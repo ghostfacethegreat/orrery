@@ -22,8 +22,8 @@ Last updated: 2026-12-06
 | Installer CLI linking | Prefers `target/release/dotbat` (built by `install.sh` when Cargo exists), else the Python launcher |
 | .Bat rebrand | Done user-facing; legacy Orrery paths/markers/env vars still honoured (see CHANGELOG) |
 | macOS and Ubuntu CI | Runs shell, Python and Rust checks |
-| Release workflow | Added (tag-triggered macOS arm64 + Linux x86_64 tarballs with SHA-256); no tag published yet |
-| Website | Static site in `website/` + GitHub Pages workflow; not yet deployed |
+| Release workflow | Tagged releases publish macOS arm64 + Linux x86_64 tarballs with SHA-256; v1.1.0 published and smoke-tested from the extracted tarball |
+| Website | Static site in `website/` deployed to GitHub Pages; live at https://ghostfacethegreat.github.io/orrery/ |
 | Real installation on the maintainer's M1 | Temp-HOME install/backup/restore/uninstall verified with the release binary; a real-HOME first install is still pending |
 
 ## Migration gate
