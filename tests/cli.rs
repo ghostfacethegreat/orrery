@@ -319,6 +319,20 @@ fn theme_and_profile_switching_persist() {
     let data: serde_json::Value = serde_json::from_slice(&shown.stdout).unwrap();
     assert_eq!(data["profile"]["tier"], "full");
 
+    // --apply reconciles immediately (all apps disabled in this config, so
+    // no package manager is invoked) and records the tier in state.
+    let applied = dotbat(home, &["profile", "minimal", "--apply"]);
+    assert!(
+        applied.status.success(),
+        "{}",
+        String::from_utf8_lossy(&applied.stderr)
+    );
+    let state: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(home.join("state/dotbat/state.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(state["tier"], "minimal");
+
     let bogus = dotbat(home, &["profile", "ultra"]);
     assert!(!bogus.status.success());
 }
