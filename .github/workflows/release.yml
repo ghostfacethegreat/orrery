@@ -53,7 +53,7 @@ jobs:
           HOME="$PWD/smoke-home" DOTBAT_ROOT="$PWD/$stage" "$stage/dotbat" --version
           HOME="$PWD/smoke-home" DOTBAT_ROOT="$PWD/$stage" "$stage/dotbat" config --validate
           HOME="$PWD/smoke-home" DOTBAT_ROOT="$PWD/$stage" XDG_CONFIG_HOME="$PWD/smoke-home/config" XDG_STATE_HOME="$PWD/smoke-home/state" "$stage/dotbat" install --minimal --dry-run >/dev/null
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact }}
           path: |
