@@ -6,7 +6,7 @@ use std::process::{Command, Stdio};
 
 use serde_json::json;
 
-use crate::backup::{apply_shell_block, link_path, BackupSession, LinkResult};
+use crate::backup::{self, apply_shell_block, link_path, BackupSession, LinkResult};
 use crate::brew::{self, Brew, BrewError};
 use crate::config::{Config, LoadOptions};
 use crate::paths::Paths;
@@ -91,7 +91,7 @@ impl Installer {
     fn banner(&self) {
         ui::say("");
         ui::say(&format!("  .Bat {VERSION}"));
-        ui::say("  Your tools. Your workflow. Your universe.");
+        ui::say("  Your terminal. Your workflow. Your environment.");
         ui::rule(&self.style, 66);
         ui::info(&self.style, &format!("Tier: {}", self.config.tier()));
         ui::info(
@@ -343,7 +343,7 @@ impl Installer {
             return Ok(());
         }
         let shell_file = self.paths.home.join(".zshrc");
-        let source_file = self.paths.repo.join("dotfiles/zsh/orrery.zsh");
+        let source_file = dotfiles_zsh_source(&self.paths.repo);
         let result = apply_shell_block(&shell_file, &source_file, &mut self.session, self.dry_run)?;
         match result {
             "unchanged" => ui::ok(&self.style, "~/.zshrc: .Bat block present"),
@@ -407,7 +407,8 @@ impl Installer {
 
     fn link_cli(&mut self) -> Result<(), Box<dyn std::error::Error>> {
         ui::step(&self.style, "CLI");
-        let bin_source = self.paths.repo.join("bin/dotbat");
+        let exe = std::env::current_exe().unwrap_or_default();
+        let bin_source = cli_source(&self.paths.repo, &exe);
         let bin_target = self.paths.bin_dir.join("dotbat");
         fs::create_dir_all(&self.paths.bin_dir)?;
         match link_path(&bin_source, &bin_target, &mut self.session, self.dry_run)? {
@@ -430,7 +431,7 @@ impl Installer {
             ui::say("");
             return Ok(());
         }
-        let template = self.paths.repo.join("config/orrery.toml");
+        let template = defaults_template(&self.paths.repo);
         if self.dry_run {
             ui::info(
                 &self.style,
@@ -510,6 +511,133 @@ pub fn install(options: InstallOptions) -> Result<(), Box<dyn std::error::Error>
     Installer::new(options)?.run()
 }
 
+/// The zsh integration shipped in the checkout, preferring the .Bat name
+/// and falling back to the legacy file name in older checkouts.
+fn dotfiles_zsh_source(repo: &Path) -> PathBuf {
+    let modern = repo.join("dotfiles/zsh/dotbat.zsh");
+    if modern.exists() {
+        modern
+    } else {
+        repo.join("dotfiles/zsh/orrery.zsh")
+    }
+}
+
+/// Template copied to a brand-new user config.
+fn defaults_template(repo: &Path) -> PathBuf {
+    let modern = repo.join("config/dotbat.toml");
+    if modern.exists() {
+        modern
+    } else {
+        repo.join("config/orrery.toml")
+    }
+}
+
+/// Pick the executable `~/.local/bin/dotbat` should point at: a release
+/// build in this checkout first, then the currently running release
+/// binary, otherwise the Python launcher (`bin/dotbat`) that works in a
+/// plain source checkout without a Rust build.
+fn cli_source(root: &Path, current_exe: &Path) -> PathBuf {
+    let release = root.join("target/release/dotbat");
+    if release.is_file() {
+        return release;
+    }
+    let in_release_dir = current_exe
+        .parent()
+        .and_then(|parent| parent.file_name())
+        .map(|name| name == "release")
+        .unwrap_or(false);
+    if in_release_dir && current_exe.is_file() {
+        return current_exe.to_path_buf();
+    }
+    root.join("bin/dotbat")
+}
+
+/// Managed destinations removed by `dotbat uninstall`: every linked
+/// dotfile, the Neovim config directory, and the CLI links (including the
+/// legacy `orrery` link name from pre-rebrand installs).
+fn managed_destinations(paths: &Paths) -> Vec<PathBuf> {
+    let mut destinations: Vec<PathBuf> = MANAGED_TARGETS
+        .iter()
+        .map(|(target, _)| paths.home.join(target))
+        .collect();
+    destinations.push(paths.home.join(".config/nvim"));
+    destinations.push(paths.bin_dir.join("dotbat"));
+    destinations.push(paths.bin_dir.join("orrery"));
+    destinations
+}
+
+/// Remove only .Bat-owned symlinks and the managed shell block (current or
+/// legacy markers). Packages, backups and the user config are left alone.
+pub fn uninstall(paths: &Paths, dry_run: bool) -> Result<Vec<String>, Box<dyn std::error::Error>> {
+    let mut actions = Vec::new();
+    let mut session = BackupSession::new(paths, "uninstall", dry_run);
+    for destination in managed_destinations(paths) {
+        let removed = match backup::unlink_owned(&destination, &paths.repo, dry_run) {
+            Ok(removed) => removed,
+            Err(_) => remove_dangling_owned_link(&destination, &paths.repo, dry_run),
+        };
+        if removed {
+            actions.push(format!(
+                "{} {}",
+                if dry_run { "would remove" } else { "removed" },
+                ui::display_path(&destination, &paths.home)
+            ));
+        }
+    }
+    let zshrc = paths.home.join(".zshrc");
+    if backup::remove_shell_block(&zshrc, dry_run, Some(&mut session))? {
+        actions.push(format!(
+            "{} managed .Bat block from {}",
+            if dry_run { "would remove" } else { "removed" },
+            ui::display_path(&zshrc, &paths.home)
+        ));
+    }
+    session.finish()?;
+    Ok(actions)
+}
+
+/// Fallback for links whose target no longer exists (for example the
+/// legacy `bin/orrery` launcher removed in the rebrand): still only
+/// removes links that pointed inside this checkout.
+fn remove_dangling_owned_link(destination: &Path, root: &Path, dry_run: bool) -> bool {
+    let Ok(target) = fs::read_link(destination) else {
+        return false;
+    };
+    let root_abs = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+    let joined = if target.is_absolute() {
+        target
+    } else {
+        destination.parent().unwrap_or(root).join(&target)
+    };
+    if joined != root_abs && !joined.starts_with(&root_abs) {
+        return false;
+    }
+    if !dry_run {
+        let _ = fs::remove_file(destination);
+    }
+    true
+}
+
+/// Snapshot the currently managed files without changing them.
+/// Returns the paths that existed and the finished backup directory.
+pub fn backup_now(
+    paths: &Paths,
+    dry_run: bool,
+) -> Result<(Vec<PathBuf>, Option<PathBuf>), Box<dyn std::error::Error>> {
+    let mut session = BackupSession::new(paths, "manual-backup", dry_run);
+    let mut candidates = managed_destinations(paths);
+    candidates.push(paths.home.join(".zshrc"));
+    let mut captured = Vec::new();
+    for path in &candidates {
+        if fs::symlink_metadata(path).is_ok() {
+            session.capture(path, true)?;
+            captured.push(path.clone());
+        }
+    }
+    let directory = session.finish()?;
+    Ok((captured, directory))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -525,5 +653,34 @@ mod tests {
     #[test]
     fn backup_module_is_reachable() {
         let _ = crate::backup::START_MARKER;
+    }
+
+    #[test]
+    fn cli_source_prefers_release_builds() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let release_dir = root.join("target/release");
+        std::fs::create_dir_all(&release_dir).unwrap();
+        let release_bin = release_dir.join("dotbat");
+        std::fs::write(&release_bin, "#!/bin/sh\n").unwrap();
+        assert_eq!(
+            cli_source(root, Path::new("/elsewhere/dotbat")),
+            release_bin
+        );
+        std::fs::remove_file(&release_bin).unwrap();
+        // Currently-running release binary wins over the Python launcher
+        // when the checkout itself has no release build.
+        let plain = dir.path().join("plain-checkout");
+        std::fs::create_dir_all(&plain).unwrap();
+        let running = release_dir.join("dotbat");
+        std::fs::write(&running, "#!/bin/sh\n").unwrap();
+        assert_eq!(cli_source(&plain, &running), running);
+        std::fs::remove_file(&running).unwrap();
+        // Debug builds and plain checkouts fall back to the launcher.
+        let debug_dir = root.join("target/debug");
+        std::fs::create_dir_all(&debug_dir).unwrap();
+        let debug_bin = debug_dir.join("dotbat");
+        std::fs::write(&debug_bin, "#!/bin/sh\n").unwrap();
+        assert_eq!(cli_source(root, &debug_bin), root.join("bin/dotbat"));
     }
 }

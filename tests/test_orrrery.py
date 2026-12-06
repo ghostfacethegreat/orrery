@@ -181,17 +181,37 @@ class TestBackup(TempHome):
         zshrc = self.home / ".zshrc"
         zshrc.write_text("export PREEXISTING=yes\n")
         self.assertEqual(
-            apply_shell_block(str(zshrc), str(ROOT / "dotfiles/zsh/orrery.zsh"), session), "appended"
+            apply_shell_block(str(zshrc), str(ROOT / "dotfiles/zsh/dotbat.zsh"), session), "appended"
         )
         text = zshrc.read_text()
         self.assertIn("export PREEXISTING=yes", text)
-        self.assertIn("# >>> orrery initialize >>>", text)
+        self.assertIn("# >>> dotbat initialize >>>", text)
         self.assertEqual(
-            apply_shell_block(str(zshrc), str(ROOT / "dotfiles/zsh/orrery.zsh"), session), "unchanged"
+            apply_shell_block(str(zshrc), str(ROOT / "dotfiles/zsh/dotbat.zsh"), session), "unchanged"
         )
         self.assertTrue(remove_shell_block(str(zshrc)))
         self.assertIn("export PREEXISTING=yes", zshrc.read_text())
-        self.assertNotIn("orrery initialize", zshrc.read_text())
+        self.assertNotIn("initialize", zshrc.read_text())
+
+    def test_legacy_shell_block_is_migrated_in_place(self):
+        paths = self.paths()
+        session = BackupSession(paths, note="shell")
+        zshrc = self.home / ".zshrc"
+        zshrc.write_text(
+            "export BEFORE=1\n"
+            "# >>> orrery initialize >>>\n"
+            "old managed content\n"
+            "# <<< orrery initialize <<<\n"
+        )
+        self.assertEqual(
+            apply_shell_block(str(zshrc), str(ROOT / "dotfiles/zsh/dotbat.zsh"), session),
+            "updated",
+        )
+        text = zshrc.read_text()
+        self.assertIn("export BEFORE=1", text)
+        self.assertIn("# >>> dotbat initialize >>>", text)
+        self.assertNotIn("orrery initialize", text)
+        self.assertNotIn("old managed content", text)
 
     def test_dry_run_changes_nothing(self):
         paths = self.paths()
@@ -228,7 +248,7 @@ class TestCLI(TempHome):
         self.assertIn("ghostty", data["applications"])
         path = self.cli("config", "--path")
         self.assertEqual(path.returncode, 0)
-        self.assertEqual(path.stdout.strip(), str(self.config_home / "orrery" / "orrery.toml"))
+        self.assertEqual(path.stdout.strip(), str(self.config_home / "dotbat" / "dotbat.toml"))
 
     def test_apps_lists_and_filters(self):
         all_apps = self.cli("apps", "--all")
@@ -257,7 +277,7 @@ class TestCLI(TempHome):
         # filesystem/backup/symlink behavior is still exercised for real.
         cfg = config_module.load(root=str(ROOT), profile="minimal", user_path=str(Path(self.tmp.name) / "none.toml"))
         overrides = "\n".join(f"{app.name} = false" for app in cfg.apps)
-        user_config = self.config_home / "orrery" / "orrery.toml"
+        user_config = self.config_home / "dotbat" / "dotbat.toml"
         user_config.parent.mkdir(parents=True, exist_ok=True)
         user_config.write_text('[profile]\ntier = "minimal"\n\n[applications]\n' + overrides + "\n")
         zshrc = self.home / ".zshrc"
@@ -266,14 +286,14 @@ class TestCLI(TempHome):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(".Bat install complete", result.stdout)
         self.assertTrue(zshrc.read_text().startswith("export USER_LINE=1\n"))
-        self.assertIn("# >>> orrery initialize >>>", zshrc.read_text())
+        self.assertIn("# >>> dotbat initialize >>>", zshrc.read_text())
         self.assertTrue((self.home / ".tmux.conf").is_symlink())
         self.assertTrue((self.bin_dir / "dotbat").is_symlink())
         manifests = list(self.state_home.glob("**/manifest.json"))
         self.assertTrue(manifests, "expected a backup manifest")
         backup = json.loads(manifests[0].read_text())
         self.assertTrue(any(entry["kind"] == "file" for entry in backup["entries"]))
-        state = json.loads((self.state_home / "orrery" / "state.json").read_text())
+        state = json.loads((self.state_home / "dotbat" / "state.json").read_text())
         self.assertEqual(state["tier"], "minimal")
 
         # A second run converges without creating another backup entry for

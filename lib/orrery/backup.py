@@ -3,9 +3,9 @@
 Rules enforced here:
 
 * An existing file, directory or symlink is moved into a timestamped backup
-  before Orrery replaces it. Nothing is deleted.
+  before .Bat replaces it. Nothing is deleted.
 * Restoring never removes a path that the user has since replaced with real
-  content; only Orrery-owned symlinks are unlinked.
+  content; only .Bat-owned symlinks are unlinked.
 * Every operation is idempotent and has a dry-run mode.
 """
 
@@ -20,7 +20,8 @@ from typing import Any, Dict, List, Optional
 from .state import Paths
 from .util import display_path, ensure_dir, read_json, write_json
 
-MARKER = "orrery"
+MARKER = "dotbat"
+LEGACY_MARKER = "orrery"
 
 
 class BackupSession:
@@ -98,7 +99,7 @@ class BackupSession:
             "id": self.id,
             "created": self.created,
             "note": self.note,
-            "orrery_root": self.paths.repo,
+            "root": self.paths.repo,
             "entries": self.entries,
         }
         write_json(os.path.join(self.directory, "manifest.json"), manifest)
@@ -161,7 +162,7 @@ def link_path(
 
 
 def unlink_owned(destination: str, root: str, dry_run: bool = False) -> bool:
-    """Remove a symlink only if it points into the Orrery checkout."""
+    """Remove a symlink only if it points into the .Bat checkout."""
     if not os.path.islink(destination):
         return False
     target = os.path.realpath(destination)
@@ -195,7 +196,7 @@ def find_backup(paths: Paths, identifier: str) -> Optional[Dict[str, Any]]:
 def restore(paths: Paths, identifier: str, dry_run: bool = False) -> List[str]:
     """Restore a backup.
 
-    Returns human-readable actions. Orrery-owned symlinks are removed; any
+    Returns human-readable actions. .Bat-owned symlinks are removed; any
     other path that exists at restore time is preserved and reported instead
     of being overwritten.
     """
@@ -211,13 +212,13 @@ def restore(paths: Paths, identifier: str, dry_run: bool = False) -> List[str]:
         if os.path.lexists(path):
             if os.path.islink(path):
                 target = os.path.realpath(path)
-                root = os.path.realpath(manifest.get("orrery_root", paths.repo))
+                root = os.path.realpath(manifest.get("root") or manifest.get("orrery_root") or paths.repo)
                 if target == root or target.startswith(root + os.sep):
                     if not dry_run:
                         os.unlink(path)
-                    actions.append("removed Orrery link {0}".format(display_path(path)))
+                    actions.append("removed .Bat link {0}".format(display_path(path)))
                 else:
-                    actions.append("kept {0} (it is not an Orrery link)".format(display_path(path)))
+                    actions.append("kept {0} (it is not a .Bat link)".format(display_path(path)))
                     continue
             else:
                 actions.append("kept {0} (real content exists; not overwritten)".format(display_path(path)))
@@ -234,13 +235,29 @@ def restore(paths: Paths, identifier: str, dry_run: bool = False) -> List[str]:
     return actions
 
 
-def managed_block(text: str, path: str) -> str:
+def _block_markers():
     return (
-        "# >>> orrery initialize >>>\n"
-        "# Managed by Orrery. Edits inside this block are replaced on install.\n"
-        "# Customize the shell in ~/.config/orrery/ instead.\n"
+        "# >>> dotbat initialize >>>",
+        "# <<< dotbat initialize <<<",
+    )
+
+
+def _legacy_block_markers():
+    return (
+        "# >>> orrery initialize >>>",
+        "# <<< orrery initialize <<<",
+    )
+
+
+def managed_block(text: str, path: str) -> str:
+    start, end = _block_markers()
+    return (
+        start + "\n"
+        "# Managed by .Bat. Edits inside this block are replaced on install.\n"
+        "# Customize the shell in ~/.config/dotbat/ instead.\n"
         + text.strip("\n")
-        + "\n# <<< orrery initialize <<<\n"
+        + "\n"
+        + end + "\n"
     )
 
 
@@ -259,9 +276,15 @@ def apply_shell_block(
     if os.path.isfile(shell_file):
         with open(shell_file, "r", encoding="utf-8", errors="replace") as handle:
             existing = handle.read()
-    start = "# >>> orrery initialize >>>"
-    end = "# <<< orrery initialize <<<"
-    if start in existing and end in existing:
+    # Replace the current block, or migrate a legacy pre-rebrand block in
+    # place so the user's file never ends up with two managed blocks.
+    found = None
+    for start, end in (_block_markers(), _legacy_block_markers()):
+        if start in existing and end in existing:
+            found = (start, end)
+            break
+    if found is not None:
+        start, end = found
         before, rest = existing.split(start, 1)
         _, after = rest.split(end, 1)
         updated = before + block + after.lstrip("\n")
@@ -291,10 +314,14 @@ def remove_shell_block(shell_file: str, dry_run: bool = False, session: Optional
         return False
     with open(shell_file, "r", encoding="utf-8", errors="replace") as handle:
         text = handle.read()
-    start = "# >>> orrery initialize >>>"
-    end = "# <<< orrery initialize <<<"
-    if start not in text or end not in text:
+    found = None
+    for start, end in (_block_markers(), _legacy_block_markers()):
+        if start in text and end in text:
+            found = (start, end)
+            break
+    if found is None:
         return False
+    start, end = found
     before, rest = text.split(start, 1)
     _, after = rest.split(end, 1)
     updated = before.rstrip("\n")

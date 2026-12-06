@@ -69,7 +69,7 @@ fn config_validate_show_and_path() {
     assert_eq!(
         String::from_utf8_lossy(&path.stdout).trim(),
         dir.path()
-            .join("config/orrery/orrery.toml")
+            .join("config/dotbat/dotbat.toml")
             .display()
             .to_string()
     );
@@ -118,7 +118,7 @@ fn install_dry_run_is_safe() {
         "export SAFE=yes\n"
     );
     assert!(!home.join("bin/dotbat").exists());
-    assert!(!home.join("state/orrery/state.json").exists());
+    assert!(!home.join("state/dotbat/state.json").exists());
 }
 
 #[test]
@@ -126,7 +126,7 @@ fn real_install_in_temp_home() {
     let dir = tempfile::tempdir().unwrap();
     let home = dir.path();
     // Disable every application so no package manager is invoked.
-    let config_dir = home.join("config/orrery");
+    let config_dir = home.join("config/dotbat");
     std::fs::create_dir_all(&config_dir).unwrap();
     let catalog = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("config/applications.toml"),
@@ -141,7 +141,7 @@ fn real_install_in_temp_home() {
     for name in names {
         overrides.push_str(&format!("{name} = false\n"));
     }
-    std::fs::write(config_dir.join("orrery.toml"), overrides).unwrap();
+    std::fs::write(config_dir.join("dotbat.toml"), overrides).unwrap();
     std::fs::write(home.join(".zshrc"), "export USER_LINE=1\n").unwrap();
 
     let result = dotbat(home, &["install", "--minimal"]);
@@ -154,7 +154,7 @@ fn real_install_in_temp_home() {
     assert!(stdout.contains(".Bat install complete"), "{stdout}");
     let zshrc = std::fs::read_to_string(home.join(".zshrc")).unwrap();
     assert!(zshrc.starts_with("export USER_LINE=1\n"));
-    assert!(zshrc.contains("# >>> orrery initialize >>>"));
+    assert!(zshrc.contains("# >>> dotbat initialize >>>"));
     assert!(std::fs::symlink_metadata(home.join(".tmux.conf"))
         .unwrap()
         .file_type()
@@ -164,7 +164,7 @@ fn real_install_in_temp_home() {
         .file_type()
         .is_symlink());
     let state: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(home.join("state/orrery/state.json")).unwrap(),
+        &std::fs::read_to_string(home.join("state/dotbat/state.json")).unwrap(),
     )
     .unwrap();
     assert_eq!(state["tier"], "minimal");
@@ -206,10 +206,10 @@ fn setup_refuses_non_interactive_input() {
 fn restore_returns_the_original_file() {
     let dir = tempfile::tempdir().unwrap();
     let home = dir.path();
-    let config_dir = home.join("config/orrery");
+    let config_dir = home.join("config/dotbat");
     std::fs::create_dir_all(&config_dir).unwrap();
     std::fs::write(
-        config_dir.join("orrery.toml"),
+        config_dir.join("dotbat.toml"),
         disabled_apps_config("minimal"),
     )
     .unwrap();
@@ -221,7 +221,7 @@ fn restore_returns_the_original_file() {
         .file_type()
         .is_symlink());
 
-    let manifest_path = std::fs::read_dir(home.join("state/orrery/backups"))
+    let manifest_path = std::fs::read_dir(home.join("state/dotbat/backups"))
         .unwrap()
         .filter_map(|entry| entry.ok())
         .map(|entry| entry.path().join("manifest.json"))
@@ -246,13 +246,182 @@ fn restore_returns_the_original_file() {
 #[test]
 fn invalid_config_exits_two() {
     let dir = tempfile::tempdir().unwrap();
-    let config_dir = dir.path().join("config/orrery");
+    let config_dir = dir.path().join("config/dotbat");
     std::fs::create_dir_all(&config_dir).unwrap();
     std::fs::write(
-        config_dir.join("orrery.toml"),
+        config_dir.join("dotbat.toml"),
         "[profile]\ntier = \"ultra\"\n",
     )
     .unwrap();
     let output = dotbat(dir.path(), &["config", "--validate"]);
     assert_eq!(output.status.code(), Some(2));
+}
+
+/// Install into a temp home with every application disabled (plus a marker
+/// user line in .zshrc) so no package manager is ever invoked.
+fn install_disabled(home: &Path) {
+    let config_dir = home.join("config/dotbat");
+    std::fs::create_dir_all(&config_dir).unwrap();
+    std::fs::write(
+        config_dir.join("dotbat.toml"),
+        disabled_apps_config("minimal"),
+    )
+    .unwrap();
+    std::fs::write(home.join(".zshrc"), "export USER_LINE=1\n").unwrap();
+    let result = dotbat(home, &["install", "--minimal"]);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+}
+
+#[test]
+fn theme_and_profile_switching_persist() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+    install_disabled(home);
+
+    let listed = dotbat(home, &["theme"]);
+    assert!(listed.status.success());
+    let listed_text = String::from_utf8_lossy(&listed.stdout);
+    assert!(listed_text.contains("bat-midnight"), "{listed_text}");
+    assert!(listed_text.contains("bat-ice"), "{listed_text}");
+
+    let switched = dotbat(home, &["theme", "bat-ice"]);
+    assert!(
+        switched.status.success(),
+        "{}",
+        String::from_utf8_lossy(&switched.stderr)
+    );
+    let shown = dotbat(home, &["config", "--show"]);
+    let data: serde_json::Value = serde_json::from_slice(&shown.stdout).unwrap();
+    assert_eq!(data["theme"], "bat-ice");
+    // The managed starship link now points at the new theme file.
+    let target = std::fs::read_link(home.join(".config/starship.toml")).unwrap();
+    assert!(
+        target.to_string_lossy().ends_with("bat-ice.toml"),
+        "{target:?}"
+    );
+
+    let bogus = dotbat(home, &["theme", "no-such-theme"]);
+    assert!(!bogus.status.success());
+
+    let profiles = dotbat(home, &["profile"]);
+    assert!(profiles.status.success());
+    let profiles_text = String::from_utf8_lossy(&profiles.stdout);
+    assert!(profiles_text.contains("minimal"), "{profiles_text}");
+    assert!(profiles_text.contains("full"), "{profiles_text}");
+
+    let switched_profile = dotbat(home, &["profile", "full"]);
+    assert!(switched_profile.status.success());
+    let shown = dotbat(home, &["config", "--show"]);
+    let data: serde_json::Value = serde_json::from_slice(&shown.stdout).unwrap();
+    assert_eq!(data["profile"]["tier"], "full");
+
+    let bogus = dotbat(home, &["profile", "ultra"]);
+    assert!(!bogus.status.success());
+}
+
+#[test]
+fn tools_and_init_aliases() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+    let tools = dotbat(home, &["tools", "--all"]);
+    assert!(
+        tools.status.success(),
+        "{}",
+        String::from_utf8_lossy(&tools.stderr)
+    );
+    assert!(String::from_utf8_lossy(&tools.stdout).contains("git"));
+
+    let init = dotbat(home, &["init"]);
+    assert_eq!(init.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&init.stdout).contains("interactive terminal"));
+}
+
+#[test]
+fn backup_then_uninstall_round_trip() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+    install_disabled(home);
+    assert!(std::fs::symlink_metadata(home.join(".tmux.conf"))
+        .unwrap()
+        .file_type()
+        .is_symlink());
+
+    let backup = dotbat(home, &["backup"]);
+    assert!(
+        backup.status.success(),
+        "{}",
+        String::from_utf8_lossy(&backup.stderr)
+    );
+    assert!(String::from_utf8_lossy(&backup.stdout).contains("Backup"));
+    // Manual backup copies; managed links stay in place.
+    assert!(std::fs::symlink_metadata(home.join(".tmux.conf"))
+        .unwrap()
+        .file_type()
+        .is_symlink());
+    let listed = dotbat(home, &["backups"]);
+    assert!(!String::from_utf8_lossy(&listed.stdout).contains("No backups found"));
+
+    let dry = dotbat(home, &["uninstall", "--dry-run"]);
+    assert!(dry.status.success());
+    assert!(home.join(".tmux.conf").exists());
+
+    let gone = dotbat(home, &["uninstall"]);
+    assert!(
+        gone.status.success(),
+        "{}",
+        String::from_utf8_lossy(&gone.stderr)
+    );
+    assert!(std::fs::symlink_metadata(home.join(".tmux.conf")).is_err());
+    assert!(std::fs::symlink_metadata(home.join("bin/dotbat")).is_err());
+    let zshrc = std::fs::read_to_string(home.join(".zshrc")).unwrap();
+    assert!(zshrc.contains("export USER_LINE=1"));
+    assert!(!zshrc.contains("initialize"));
+    // User config and backups are preserved by uninstall.
+    assert!(home.join("config/dotbat/dotbat.toml").exists());
+
+    let again = dotbat(home, &["uninstall"]);
+    assert!(again.status.success());
+    assert!(String::from_utf8_lossy(&again.stdout).contains("Nothing"));
+}
+
+#[test]
+fn legacy_config_and_block_are_honoured() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+    // Pre-rebrand layout: ~/.config/orrery/orrery.toml + legacy shell block.
+    let config_dir = home.join("config/orrery");
+    std::fs::create_dir_all(&config_dir).unwrap();
+    std::fs::write(
+        config_dir.join("orrery.toml"),
+        disabled_apps_config("minimal"),
+    )
+    .unwrap();
+    std::fs::create_dir_all(home.join("state/orrery")).unwrap();
+    std::fs::write(
+        home.join(".zshrc"),
+        "export USER_LINE=1\n# >>> orrery initialize >>>\nold managed content\n# <<< orrery initialize <<<\n",
+    )
+    .unwrap();
+
+    let path = dotbat(home, &["config", "--path"]);
+    assert_eq!(
+        String::from_utf8_lossy(&path.stdout).trim(),
+        home.join("config/orrery/orrery.toml").display().to_string()
+    );
+
+    let install = dotbat(home, &["install", "--minimal"]);
+    assert!(
+        install.status.success(),
+        "{}",
+        String::from_utf8_lossy(&install.stderr)
+    );
+    let zshrc = std::fs::read_to_string(home.join(".zshrc")).unwrap();
+    assert!(zshrc.contains("export USER_LINE=1"));
+    assert!(zshrc.contains("# >>> dotbat initialize >>>"));
+    assert!(!zshrc.contains("orrery initialize"));
+    assert!(home.join("state/orrery/state.json").exists());
 }

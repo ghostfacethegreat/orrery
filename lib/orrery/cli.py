@@ -104,7 +104,7 @@ def _add_install_flags(parser: argparse.ArgumentParser) -> None:
 def cmd_default(args: argparse.Namespace) -> int:
     say()
     say(STYLE.heading(".Bat") + STYLE.muted("  " + __version__))
-    say(STYLE.muted("  Your tools. Your workflow. Your universe."))
+    say(STYLE.muted("  Your terminal. Your workflow. Your environment."))
     say()
     rows = [
         ("dotbat doctor", "Check your environment"),

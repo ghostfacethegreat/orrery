@@ -20,7 +20,7 @@ CHAIN = {
 }
 APP_KINDS = ("formula", "cask", "npm", "manual")
 THEMES = ("bat-midnight", "bat-ultraviolet", "bat-ice")
-NVIM_PROFILES = ("orrery", "lazyvim")
+NVIM_PROFILES = ("dotbat", "orrery", "lazyvim")
 AGENTS = ("opencode", "pi", "codex", "claude", "gemini", "hermes", "cursor")
 DEVELOPMENT_KEYS = ("python", "node", "lua", "luau", "pytorch")
 
@@ -84,7 +84,7 @@ class Config:
 
     @property
     def profile_name(self) -> str:
-        return str(self.profile.get("name") or "Observatory")
+        return str(self.profile.get("name") or ".Bat")
 
     @property
     def tier(self) -> str:
@@ -100,7 +100,7 @@ class Config:
 
     @property
     def nvim_profile(self) -> str:
-        return str(self.data.get("editor", {}).get("nvim_profile") or "orrery")
+        return str(self.data.get("editor", {}).get("nvim_profile") or "dotbat")
 
     @property
     def agent(self) -> str:
@@ -166,14 +166,30 @@ def catalog_path(root: Optional[str] = None) -> str:
 
 
 def defaults_path(root: Optional[str] = None) -> str:
+    modern = os.path.join(root or repo_root(), "config", "dotbat.toml")
+    if os.path.isfile(modern):
+        return modern
+    # Legacy checkouts shipped `config/orrery.toml`.
     return os.path.join(root or repo_root(), "config", "orrery.toml")
 
 
 def user_config_path() -> str:
-    override = os.environ.get("ORRERY_CONFIG")
+    override = os.environ.get("DOTBAT_CONFIG") or os.environ.get("ORRERY_CONFIG")
     if override:
         return expand(override)
-    return os.path.join(config_home(), "orrery", "orrery.toml")
+    base = config_home()
+    legacy_dir = os.path.join(base, "orrery")
+    modern_dir = os.path.join(base, "dotbat")
+    config_dir = (
+        legacy_dir
+        if os.path.isdir(legacy_dir) and not os.path.isdir(modern_dir)
+        else modern_dir
+    )
+    modern = os.path.join(config_dir, "dotbat.toml")
+    legacy = os.path.join(config_dir, "orrery.toml")
+    if not os.path.exists(modern) and os.path.exists(legacy):
+        return legacy
+    return modern
 
 
 def profile_path(name: str, root: Optional[str] = None) -> str:
@@ -304,7 +320,7 @@ def _validate_shape(data: Dict[str, Any], errors: List[str]) -> None:
     if not isinstance(appearance, dict):
         errors.append("[appearance] must be a table")
     else:
-        theme = appearance.get("theme", "orrery-violet")
+        theme = appearance.get("theme", "bat-midnight")
         if theme not in THEMES:
             errors.append("appearance.theme must be one of: {0}".format(", ".join(THEMES)))
         for key in ("welcome", "nerd_fonts"):
@@ -323,7 +339,7 @@ def _validate_shape(data: Dict[str, Any], errors: List[str]) -> None:
     if not isinstance(editor, dict):
         errors.append("[editor] must be a table")
     else:
-        if editor.get("nvim_profile", "orrery") not in NVIM_PROFILES:
+        if editor.get("nvim_profile", "dotbat") not in NVIM_PROFILES:
             errors.append("editor.nvim_profile must be one of: {0}".format(", ".join(NVIM_PROFILES)))
         if editor.get("agent", "opencode") not in AGENTS:
             errors.append("editor.agent must be one of: {0}".format(", ".join(AGENTS)))
@@ -424,7 +440,7 @@ def _resolve(data: Dict[str, Any], apps: List[App]) -> List[Selection]:
     for name in overrides:
         if name not in known:
             raise ConfigError([
-                "applications.{0} is not in the catalog. Run 'orrery apps --all' to list names.".format(name)
+                "applications.{0} is not in the catalog. Run 'dotbat apps --all' to list names.".format(name)
             ])
     for key, name in dev_map.items():
         if key in development and name not in known:

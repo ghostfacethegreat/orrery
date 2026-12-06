@@ -18,6 +18,8 @@ use serde::{Deserialize, Serialize};
 use crate::paths::{self, Paths};
 use crate::state;
 
+/// Legacy (pre-rebrand) shell-block markers. Installs written before the
+/// .Bat rename use these; they are migrated in place on the next install.
 pub const START_MARKER: &str = "# >>> orrery initialize >>>";
 pub const END_MARKER: &str = "# <<< orrery initialize <<<";
 pub const DOTBAT_START_MARKER: &str = "# >>> dotbat initialize >>>";
@@ -40,7 +42,10 @@ pub struct Manifest {
     pub id: String,
     pub created: String,
     pub note: String,
-    pub orrery_root: String,
+    /// Checkout root at backup time. Older manifests called this
+    /// `orrery_root`; the alias keeps them readable.
+    #[serde(alias = "orrery_root", default)]
+    pub root: String,
     pub entries: Vec<Entry>,
 }
 
@@ -152,7 +157,7 @@ impl BackupSession {
             id: self.id.clone(),
             created: self.created.clone(),
             note: self.note.clone(),
-            orrery_root: self.paths.repo.display().to_string(),
+            root: self.paths.repo.display().to_string(),
             entries: self.entries.clone(),
         };
         let value = serde_json::to_value(&manifest)?;
@@ -346,8 +351,8 @@ pub fn restore(paths: &Paths, identifier: &str, dry_run: bool) -> Result<Vec<Str
             let metadata = fs::symlink_metadata(&path).map_err(|error| error.to_string())?;
             if metadata.file_type().is_symlink() {
                 let target = fs::canonicalize(&path).unwrap_or_default();
-                let root = fs::canonicalize(&manifest.orrery_root)
-                    .unwrap_or_else(|_| PathBuf::from(&manifest.orrery_root));
+                let root = fs::canonicalize(&manifest.root)
+                    .unwrap_or_else(|_| PathBuf::from(&manifest.root));
                 if target == root || target.starts_with(&root) {
                     if !dry_run {
                         fs::remove_file(&path).map_err(|error| error.to_string())?;
@@ -401,9 +406,16 @@ fn move_path(source: &Path, destination: &Path) -> io::Result<()> {
 
 pub fn managed_block(text: &str) -> String {
     format!(
-        "{START_MARKER}\n# Managed by .Bat. Edits inside this block are replaced on install.\n# Customize the shell in ~/.config/orrery/ instead.\n{}\n{END_MARKER}\n",
+        "{DOTBAT_START_MARKER}\n# Managed by .Bat. Edits inside this block are replaced on install.\n# Customize the shell in ~/.config/dotbat/ instead.\n{}\n{DOTBAT_END_MARKER}\n",
         text.trim_matches('\n')
     )
+}
+
+/// Locate a marker pair, returning `(start, index just past the end marker)`.
+fn find_block(text: &str, start_marker: &str, end_marker: &str) -> Option<(usize, usize)> {
+    let start = text.find(start_marker)?;
+    let end = text[start..].find(end_marker)? + start + end_marker.len();
+    Some((start, end))
 }
 
 pub fn apply_shell_block(
@@ -418,9 +430,13 @@ pub fn apply_shell_block(
         source_file.display()
     ));
     let existing = fs::read_to_string(shell_file).unwrap_or_default();
-    if let (Some(start), Some(end)) = (existing.find(START_MARKER), existing.find(END_MARKER)) {
+    // Replace the current block, or migrate a legacy pre-rebrand block in
+    // place so the user's file never ends up with two managed blocks.
+    let found = find_block(&existing, DOTBAT_START_MARKER, DOTBAT_END_MARKER)
+        .or_else(|| find_block(&existing, START_MARKER, END_MARKER));
+    if let Some((start, end)) = found {
         let before = &existing[..start];
-        let after = &existing[end + END_MARKER.len()..];
+        let after = &existing[end..];
         let updated = format!("{before}{block}{}", after.trim_start_matches('\n'));
         if updated == existing {
             return Ok("unchanged");
@@ -455,11 +471,13 @@ pub fn remove_shell_block(
     let Ok(text) = fs::read_to_string(shell_file) else {
         return Ok(false);
     };
-    let (Some(start), Some(end)) = (text.find(START_MARKER), text.find(END_MARKER)) else {
+    let Some((start, end)) = find_block(&text, DOTBAT_START_MARKER, DOTBAT_END_MARKER)
+        .or_else(|| find_block(&text, START_MARKER, END_MARKER))
+    else {
         return Ok(false);
     };
     let before = text[..start].trim_end_matches('\n');
-    let after = &text[end + END_MARKER.len()..];
+    let after = &text[end..];
     let updated = if after.trim_matches('\n').is_empty() {
         if before.is_empty() {
             String::new()
@@ -538,14 +556,14 @@ mod tests {
         let mut session = BackupSession::new(&paths, "shell", false);
         let zshrc = paths.home.join(".zshrc");
         fs::write(&zshrc, "export PREEXISTING=yes\n").unwrap();
-        let source = paths.repo.join("dotfiles/zsh/orrery.zsh");
+        let source = paths.repo.join("dotfiles/zsh/dotbat.zsh");
         assert_eq!(
             apply_shell_block(&zshrc, &source, &mut session, false).unwrap(),
             "appended"
         );
         let text = fs::read_to_string(&zshrc).unwrap();
         assert!(text.contains("export PREEXISTING=yes"));
-        assert!(text.contains(START_MARKER));
+        assert!(text.contains(DOTBAT_START_MARKER));
         assert_eq!(
             apply_shell_block(&zshrc, &source, &mut session, false).unwrap(),
             "unchanged"
@@ -553,7 +571,40 @@ mod tests {
         assert!(remove_shell_block(&zshrc, false, Some(&mut session)).unwrap());
         let text = fs::read_to_string(&zshrc).unwrap();
         assert!(text.contains("export PREEXISTING=yes"));
-        assert!(!text.contains(START_MARKER));
+        assert!(!text.contains(DOTBAT_START_MARKER));
+    }
+
+    #[test]
+    fn legacy_shell_block_is_migrated_in_place() {
+        let (_dir, paths, _guard) = temp_paths();
+        let mut session = BackupSession::new(&paths, "migrate", false);
+        let zshrc = paths.home.join(".zshrc");
+        std::fs::write(&zshrc, "export BEFORE=1\n").unwrap();
+        let source = paths.repo.join("dotfiles/zsh/dotbat.zsh");
+        apply_shell_block(&zshrc, &source, &mut session, false).unwrap();
+        // Rewrite the block with legacy markers, as an old install left it.
+        let text = std::fs::read_to_string(&zshrc)
+            .unwrap()
+            .replace(DOTBAT_START_MARKER, START_MARKER);
+        let text = text.replace(DOTBAT_END_MARKER, END_MARKER);
+        std::fs::write(&zshrc, &text).unwrap();
+        assert_eq!(
+            apply_shell_block(&zshrc, &source, &mut session, false).unwrap(),
+            "updated"
+        );
+        let migrated = std::fs::read_to_string(&zshrc).unwrap();
+        assert!(migrated.contains("export BEFORE=1"));
+        assert!(migrated.contains(DOTBAT_START_MARKER));
+        assert!(!migrated.contains(START_MARKER));
+        // Legacy blocks are also removable.
+        let legacy = migrated
+            .replace(DOTBAT_START_MARKER, START_MARKER)
+            .replace(DOTBAT_END_MARKER, END_MARKER);
+        std::fs::write(&zshrc, &legacy).unwrap();
+        assert!(remove_shell_block(&zshrc, false, Some(&mut session)).unwrap());
+        assert!(!std::fs::read_to_string(&zshrc)
+            .unwrap()
+            .contains("initialize"));
     }
 
     #[test]

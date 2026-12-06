@@ -17,4 +17,4 @@ pub mod ui;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const PRODUCT: &str = ".Bat";
-pub const TAGLINE: &str = "One terminal. Every workspace.";
+pub const TAGLINE: &str = "Your terminal. Your workflow. Your environment.";

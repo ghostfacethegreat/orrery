@@ -10,7 +10,7 @@ use crate::paths::{self, Paths};
 pub const SCHEMA_VERSION: i64 = 1;
 pub const TIERS: &[&str] = &["minimal", "standard", "full"];
 pub const THEMES: &[&str] = &["bat-midnight", "bat-ultraviolet", "bat-ice"];
-pub const NVIM_PROFILES: &[&str] = &["orrery", "lazyvim"];
+pub const NVIM_PROFILES: &[&str] = &["dotbat", "orrery", "lazyvim"];
 pub const AGENTS: &[&str] = &[
     "opencode", "pi", "codex", "claude", "gemini", "hermes", "cursor",
 ];
@@ -153,7 +153,7 @@ impl Config {
             .get("profile")
             .and_then(|profile| profile.get("name"))
             .and_then(toml::Value::as_str)
-            .unwrap_or("Observatory")
+            .unwrap_or(".Bat")
             .to_string()
     }
 
@@ -188,7 +188,7 @@ impl Config {
             .get("editor")
             .and_then(|editor| editor.get("nvim_profile"))
             .and_then(toml::Value::as_str)
-            .unwrap_or("orrery")
+            .unwrap_or("dotbat")
             .to_string()
     }
 
@@ -321,7 +321,13 @@ pub fn catalog_path(root: &Path) -> PathBuf {
 }
 
 pub fn defaults_path(root: &Path) -> PathBuf {
-    root.join("config/orrery.toml")
+    let modern = root.join("config/dotbat.toml");
+    if modern.is_file() {
+        modern
+    } else {
+        // Legacy checkouts shipped `config/orrery.toml`.
+        root.join("config/orrery.toml")
+    }
 }
 
 pub fn profile_path(name: &str, root: &Path) -> PathBuf {
@@ -333,6 +339,94 @@ fn load_file(path: &Path) -> Result<toml::Value, ConfigError> {
         .map_err(|error| ConfigError::single(format!("{}: {error}", path.display())))?;
     toml::from_str(&text)
         .map_err(|error| ConfigError::single(format!("{}: {error}", path.display())))
+}
+
+/// Set one string key inside one `[section]` in a TOML document, preserving
+/// comments and unrelated lines. Missing sections/keys are appended.
+/// The value is written as a quoted TOML string.
+pub fn set_toml_string(text: &str, section: &str, key: &str, value: &str) -> String {
+    let escaped = value.replace('\\', "\\\\").replace('"', "\\\"");
+    let replacement = format!("{key} = \"{escaped}\"");
+    let header = format!("[{section}]");
+    let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+    let mut current_section: Option<String> = None;
+    let mut section_end: Option<usize> = None;
+    for (index, line) in lines.iter().enumerate() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') && trimmed.ends_with(']') {
+            if current_section.as_deref() == Some(section) && section_end.is_none() {
+                section_end = Some(index);
+            }
+            current_section = Some(trimmed.trim_matches(|c| c == '[' || c == ']').to_string());
+            continue;
+        }
+        if current_section.as_deref() == Some(section) {
+            let mut parts = line.splitn(2, '=');
+            if let Some(first) = parts.next() {
+                if first.trim() == key && !trimmed.starts_with('#') {
+                    let indent: String = line.chars().take_while(|c| c.is_whitespace()).collect();
+                    lines[index] = format!("{indent}{replacement}");
+                    return lines.join("\n") + "\n";
+                }
+            }
+        }
+    }
+    if current_section.as_deref() == Some(section) {
+        section_end = Some(lines.len());
+    }
+    match section_end {
+        Some(at) => lines.insert(at, replacement),
+        None => {
+            if !lines.is_empty() {
+                lines.push(String::new());
+            }
+            lines.push(header);
+            lines.push(replacement);
+        }
+    }
+    lines.join("\n") + "\n"
+}
+
+/// Persist one user setting (`[section] key = "value"`) and verify the
+/// resolved configuration still loads. On any failure the original file
+/// (or its absence) is restored and the error is returned; a setting is
+/// never reported as applied when it was not.
+pub fn set_user_setting(
+    user_path: &Path,
+    root: &Path,
+    section: &str,
+    key: &str,
+    value: &str,
+) -> Result<(), ConfigError> {
+    let original = std::fs::read_to_string(user_path).ok();
+    let text = original.clone().unwrap_or_default();
+    let updated = set_toml_string(&text, section, key, value);
+    if original.as_deref() == Some(updated.as_str()) {
+        return Ok(());
+    }
+    if let Some(parent) = user_path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|error| ConfigError::single(format!("{}: {error}", user_path.display())))?;
+    }
+    crate::state::write_atomic(user_path, &updated)
+        .map_err(|error| ConfigError::single(format!("{}: {error}", user_path.display())))?;
+    let verify = Config::load(LoadOptions {
+        root: Some(root.to_path_buf()),
+        profile: None,
+        user_path: Some(user_path.to_path_buf()),
+    });
+    if let Err(error) = verify {
+        match &original {
+            Some(text) => {
+                let _ = crate::state::write_atomic(user_path, text);
+            }
+            None => {
+                let _ = std::fs::remove_file(user_path);
+            }
+        }
+        return Err(error);
+    }
+    Ok(())
 }
 
 pub fn deep_merge(base: &toml::Value, overlay: &toml::Value) -> toml::Value {
@@ -391,7 +485,7 @@ fn validate_shape(data: &toml::Value, errors: &mut Vec<String>) {
         .and_then(toml::Value::as_str)
         .unwrap_or("zsh");
     if shell != "zsh" {
-        errors.push("profile.shell must be zsh (Orrery does not manage other shells)".to_string());
+        errors.push("profile.shell must be zsh (.Bat does not manage other shells)".to_string());
     }
 
     if let Some(applications) = data.get("applications") {
@@ -431,7 +525,7 @@ fn validate_shape(data: &toml::Value, errors: &mut Vec<String>) {
                 let theme = table
                     .get("theme")
                     .and_then(toml::Value::as_str)
-                    .unwrap_or("orrery-violet");
+                    .unwrap_or("bat-midnight");
                 if !THEMES.contains(&theme) {
                     errors.push(format!(
                         "appearance.theme must be one of: {}",
@@ -470,7 +564,7 @@ fn validate_shape(data: &toml::Value, errors: &mut Vec<String>) {
                 let nvim = table
                     .get("nvim_profile")
                     .and_then(toml::Value::as_str)
-                    .unwrap_or("orrery");
+                    .unwrap_or("dotbat");
                 if !NVIM_PROFILES.contains(&nvim) {
                     errors.push(format!(
                         "editor.nvim_profile must be one of: {}",
@@ -674,5 +768,34 @@ mod tests {
         let merged = deep_merge(&base, &overlay);
         assert_eq!(merged["a"]["x"].as_integer(), Some(1));
         assert_eq!(merged["a"]["y"].as_integer(), Some(3));
+    }
+
+    #[test]
+    fn set_toml_string_preserves_comments_and_adds_keys() {
+        let text = "# keep me\n[profile]\ntier = \"standard\" # trailing\n\n[appearance]\nwelcome = true\n";
+        let updated = set_toml_string(text, "appearance", "theme", "bat-ice");
+        assert!(updated.contains("# keep me"));
+        assert!(updated.contains("theme = \"bat-ice\""));
+        assert!(updated.contains("tier = \"standard\" # trailing"));
+        let replaced = set_toml_string(&updated, "appearance", "theme", "bat-ultraviolet");
+        assert!(replaced.contains("theme = \"bat-ultraviolet\""));
+        assert!(!replaced.contains("bat-ice"));
+        let new_section = set_toml_string(&replaced, "editor", "agent", "pi");
+        assert!(new_section.contains("[editor]\nagent = \"pi\""));
+        let parsed: toml::Value = toml::from_str(&new_section).unwrap();
+        assert_eq!(parsed["editor"]["agent"].as_str(), Some("pi"));
+    }
+
+    #[test]
+    fn set_user_setting_persists_and_rolls_back_on_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("user.toml");
+        set_user_setting(&path, &root(), "appearance", "theme", "bat-ice").unwrap();
+        let config = load(None, Some(path.clone()));
+        assert_eq!(config.theme(), "bat-ice");
+        // A value validation rejects must not be left behind.
+        let before = std::fs::read_to_string(&path).unwrap();
+        assert!(set_user_setting(&path, &root(), "appearance", "theme", "no-such-theme").is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), before);
     }
 }

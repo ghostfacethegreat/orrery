@@ -6,4 +6,4 @@ is used so the CLI works on a stock macOS install and in CI.
 
 __version__ = "1.1.0"
 __product__ = ".Bat"
-__tagline__ = "One terminal. Every workspace."
+__tagline__ = "Your terminal. Your workflow. Your environment."

@@ -25,20 +25,37 @@ impl Paths {
         let repo = repo_root();
 
         let config_base = env_path("XDG_CONFIG_HOME", home.join(".config"));
-        let config_dir = config_base.join("orrery");
+        // New installations live under `dotbat`. An existing `orrery` config
+        // directory keeps winning so upgrades never strand user settings.
+        let legacy_config_dir = config_base.join("orrery");
+        let config_dir = if legacy_config_dir.is_dir() && !config_base.join("dotbat").is_dir() {
+            legacy_config_dir
+        } else {
+            config_base.join("dotbat")
+        };
 
         let state_dir = if let Some(value) =
-            env_value("ORRERY_STATE_HOME").or(env_value("DOTBAT_STATE_HOME"))
+            env_value("DOTBAT_STATE_HOME").or_else(|| env_value("ORRERY_STATE_HOME"))
         {
             expand(&value)
         } else if let Some(value) = env_value("XDG_STATE_HOME") {
-            expand(&value).join("orrery")
+            let base = expand(&value);
+            if base.join("orrery").is_dir() && !base.join("dotbat").is_dir() {
+                base.join("orrery")
+            } else {
+                base.join("dotbat")
+            }
         } else {
-            home.join(".local/state/orrery")
+            let base = home.join(".local/state");
+            if base.join("orrery").is_dir() && !base.join("dotbat").is_dir() {
+                base.join("orrery")
+            } else {
+                base.join("dotbat")
+            }
         };
 
-        let bin_dir = env_value("ORRERY_BIN_DIR")
-            .or_else(|| env_value("DOTBAT_BIN_DIR"))
+        let bin_dir = env_value("DOTBAT_BIN_DIR")
+            .or_else(|| env_value("ORRERY_BIN_DIR"))
             .map(|value| expand(&value))
             .unwrap_or_else(|| home.join(".local/bin"));
 
@@ -72,10 +89,18 @@ impl Paths {
     }
 
     pub fn user_config(&self) -> PathBuf {
-        if let Some(value) = env_value("ORRERY_CONFIG").or_else(|| env_value("DOTBAT_CONFIG")) {
+        if let Some(value) = env_value("DOTBAT_CONFIG").or_else(|| env_value("ORRERY_CONFIG")) {
             return expand(&value);
         }
-        self.config_dir.join("orrery.toml")
+        // Prefer the .Bat file name; keep reading a legacy `orrery.toml`
+        // in the same directory so existing user configs are honoured.
+        let modern = self.config_dir.join("dotbat.toml");
+        let legacy = self.config_dir.join("orrery.toml");
+        if !modern.exists() && legacy.exists() {
+            legacy
+        } else {
+            modern
+        }
     }
 
     pub fn log_file(&self, name: &str) -> PathBuf {

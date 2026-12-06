@@ -31,7 +31,7 @@ pub fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
     let parent = path.parent().unwrap_or_else(|| Path::new("."));
     std::fs::create_dir_all(parent)?;
     let temporary = parent.join(format!(
-        ".orrery-{}-{}",
+        ".dotbat-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

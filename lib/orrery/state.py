@@ -13,23 +13,35 @@ class Paths:
     def __init__(self) -> None:
         self.home = home()
         self.repo = repo_root()
-        self.config_dir = os.path.join(
-            os.environ.get("XDG_CONFIG_HOME", os.path.join(self.home, ".config")), "orrery"
-        )
-        # Explicit ORRERY_STATE_HOME is the state root itself; XDG_STATE_HOME is
-        # a base directory and Orrery adds its own namespace.
-        base_state = os.environ.get("ORRERY_STATE_HOME")
+        # New installations live under `dotbat`. An existing `orrery` config
+        # directory keeps winning so upgrades never strand user settings.
+        config_base = os.environ.get("XDG_CONFIG_HOME", os.path.join(self.home, ".config"))
+        legacy_config = os.path.join(config_base, "orrery")
+        modern_config = os.path.join(config_base, "dotbat")
+        if os.path.isdir(legacy_config) and not os.path.isdir(modern_config):
+            self.config_dir = legacy_config
+        else:
+            self.config_dir = modern_config
+        # Explicit DOTBAT_STATE_HOME/ORRERY_STATE_HOME is the state root
+        # itself; XDG_STATE_HOME is a base directory and .Bat adds its own
+        # namespace, keeping a legacy `orrery` tree when it already exists.
+        base_state = os.environ.get("DOTBAT_STATE_HOME") or os.environ.get("ORRERY_STATE_HOME")
         if not base_state:
             xdg_state = os.environ.get("XDG_STATE_HOME")
-            if xdg_state:
-                base_state = os.path.join(os.path.expanduser(xdg_state), "orrery")
+            state_base = os.path.expanduser(xdg_state) if xdg_state else state_home()
+            if os.path.isdir(os.path.join(state_base, "orrery")) and not os.path.isdir(
+                os.path.join(state_base, "dotbat")
+            ):
+                base_state = os.path.join(state_base, "orrery")
             else:
-                base_state = os.path.join(state_home(), "orrery")
+                base_state = os.path.join(state_base, "dotbat")
         self.state_dir = os.path.abspath(os.path.expanduser(base_state))
         self.logs_dir = os.path.join(self.state_dir, "logs")
         self.backups_dir = os.path.join(self.state_dir, "backups")
         self.state_file = os.path.join(self.state_dir, "state.json")
-        self.bin_dir = os.path.join(os.environ.get("ORRERY_BIN_DIR") or os.path.join(home(), ".local", "bin"))
+        self.bin_dir = os.path.join(
+            os.environ.get("DOTBAT_BIN_DIR") or os.environ.get("ORRERY_BIN_DIR") or os.path.join(home(), ".local", "bin")
+        )
         self.local_data = data_home()
 
     def ensure(self) -> "Paths":
@@ -38,9 +50,16 @@ class Paths:
         return self
 
     def user_config(self) -> str:
-        return os.environ.get("ORRERY_CONFIG") or os.path.join(self.config_dir, "orrery.toml")
+        override = os.environ.get("DOTBAT_CONFIG") or os.environ.get("ORRERY_CONFIG")
+        if override:
+            return os.path.abspath(os.path.expanduser(override))
+        modern = os.path.join(self.config_dir, "dotbat.toml")
+        legacy = os.path.join(self.config_dir, "orrery.toml")
+        if not os.path.exists(modern) and os.path.exists(legacy):
+            return legacy
+        return modern
 
-    def log_file(self, name: str = "orrery") -> str:
+    def log_file(self, name: str = "dotbat") -> str:
         stamp = time.strftime("%Y%m%d-%H%M%S")
         return os.path.join(self.logs_dir, "{0}-{1}.log".format(name, stamp))
 

@@ -1,16 +1,17 @@
 # .Bat — personal workstation configuration
 #
 # This file holds the defaults for the .Bat workstation checkout. Put personal overrides
-# in ~/.config/orrery/orrery.toml (legacy-compatible location); they are merged on top of this file and are
-# never overwritten by an update.
+# in ~/.config/dotbat/dotbat.toml; they are merged on top of this file and are
+# never overwritten by an update. (Pre-rebrand installs keep working from
+# ~/.config/orrery/orrery.toml.)
 #
 # Validate changes with:  dotbat config --validate
-# Inspect the result with: orrery config --show
+# Inspect the result with: dotbat config --show
 
 schema_version = 1
 
 [profile]
-name = "Observatory"
+name = "Workstation"
 tier = "standard" # minimal | standard | full
 architecture = "arm64"
 shell = "zsh"
@@ -52,7 +53,7 @@ projects = [
 ]
 
 [editor]
-nvim_profile = "orrery" # built-in config | lazyvim (plugin-based starter)
+nvim_profile = "dotbat" # built-in config | lazyvim (plugin-based starter). Legacy value "orrery" still works.
 agent = "opencode"
 visual = "cursor"
 

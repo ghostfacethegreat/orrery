@@ -75,7 +75,7 @@ class Installer:
     def _banner(self) -> None:
         say()
         say("  .Bat " + __version__)
-        say("  Your tools. Your workflow. Your universe.")
+        say("  Your terminal. Your workflow. Your environment.")
         rule()
         info("Tier: {0}".format(self.config.tier))
         info("Root: {0}".format(display_path(self.paths.repo)))
@@ -244,7 +244,12 @@ class Installer:
             say()
             return
         shell_file = os.path.join(self.paths.home, ".zshrc")
-        source_file = os.path.join(self.paths.repo, "dotfiles", "zsh", "orrery.zsh")
+        modern_zsh = os.path.join(self.paths.repo, "dotfiles", "zsh", "dotbat.zsh")
+        source_file = (
+            modern_zsh
+            if os.path.exists(modern_zsh)
+            else os.path.join(self.paths.repo, "dotfiles", "zsh", "orrery.zsh")
+        )
         result = apply_shell_block(shell_file, source_file, self.session, dry_run=self.dry_run)
         if result == "unchanged":
             ok("~/.zshrc: .Bat block present")
@@ -282,7 +287,14 @@ class Installer:
 
     def _link_cli(self) -> None:
         step("CLI")
-        bin_source = os.path.join(self.paths.repo, "bin", "dotbat")
+        # Prefer a Rust release build in this checkout; fall back to the
+        # Python launcher (`bin/dotbat`) in a plain source checkout.
+        release = os.path.join(self.paths.repo, "target", "release", "dotbat")
+        bin_source = (
+            release
+            if os.path.isfile(release)
+            else os.path.join(self.paths.repo, "bin", "dotbat")
+        )
         bin_target = os.path.join(self.paths.bin_dir, "dotbat")
         ensure_dir(self.paths.bin_dir)
         result = link_path(bin_source, bin_target, self.session, dry_run=self.dry_run)
@@ -301,7 +313,12 @@ class Installer:
             ok("{0}: preserved".format(display_path(path)))
             say()
             return
-        template = os.path.join(self.paths.repo, "config", "orrery.toml")
+        modern_template = os.path.join(self.paths.repo, "config", "dotbat.toml")
+        template = (
+            modern_template
+            if os.path.exists(modern_template)
+            else os.path.join(self.paths.repo, "config", "orrery.toml")
+        )
         if self.dry_run:
             info("Would create {0}".format(display_path(path)))
             say()

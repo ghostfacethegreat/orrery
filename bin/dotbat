@@ -13,6 +13,7 @@ def _root() -> str:
 
 
 root = os.environ.get("DOTBAT_ROOT") or os.environ.get("ORRERY_ROOT") or _root()
+os.environ.setdefault("DOTBAT_ROOT", root)
 os.environ.setdefault("ORRERY_ROOT", root)
 lib = os.path.join(root, "lib")
 if lib not in sys.path:

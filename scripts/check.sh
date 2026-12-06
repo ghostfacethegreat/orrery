@@ -38,8 +38,8 @@ python3 -m unittest discover -s tests -v
 
 echo "==> zsh syntax"
 if command -v zsh >/dev/null 2>&1; then
-  zsh -n dotfiles/zsh/orrery.zsh
-  echo "ok: dotfiles/zsh/orrery.zsh"
+  zsh -n dotfiles/zsh/dotbat.zsh
+  echo "ok: dotfiles/zsh/dotbat.zsh"
 else
   echo "skip: zsh unavailable"
 fi

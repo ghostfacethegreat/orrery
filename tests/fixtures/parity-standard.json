@@ -51,7 +51,7 @@
     "zsh-autosuggestions": true,
     "zsh-syntax-highlighting": true
   },
-  "nvim_profile": "orrery",
+  "nvim_profile": "dotbat",
   "theme": "bat-midnight",
   "tier": "standard",
   "visual": "cursor"

@@ -29,7 +29,7 @@ impl Default for Preferences {
         Self {
             tier: "standard".to_string(),
             theme: "bat-midnight".to_string(),
-            nvim_profile: "orrery".to_string(),
+            nvim_profile: "dotbat".to_string(),
             agent: "opencode".to_string(),
             visual: "cursor".to_string(),
             work: "~/Work".to_string(),
@@ -48,7 +48,7 @@ pub fn run() -> Result<u8, Box<dyn std::error::Error>> {
             &style,
             "  dotbat install --minimal|--standard|--full [--dry-run]",
         );
-        ui::info(&style, "  edit ~/.config/orrery/orrery.toml directly");
+        ui::info(&style, "  edit ~/.config/dotbat/dotbat.toml directly");
         return Ok(1);
     }
 
@@ -76,7 +76,7 @@ pub fn run() -> Result<u8, Box<dyn std::error::Error>> {
         &["Built-in .Bat config", "LazyVim starter"],
         0,
     )?;
-    prefs.nvim_profile = ["orrery", "lazyvim"][nvim].to_string();
+    prefs.nvim_profile = ["dotbat", "lazyvim"][nvim].to_string();
 
     let agent_labels: Vec<&str> = AGENTS.to_vec();
     let default_agent = agent_labels

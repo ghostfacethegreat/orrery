@@ -1,7 +1,7 @@
 //! `dotbat` command-line entry point.
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
 use clap::{Parser, Subcommand};
@@ -9,7 +9,7 @@ use serde_json::json;
 
 use dotbat::backup;
 use dotbat::brew::{self, Brew};
-use dotbat::config::{Config, LoadOptions};
+use dotbat::config::{Config, LoadOptions, THEMES, TIERS};
 use dotbat::install::{self, InstallOptions};
 use dotbat::paths::Paths;
 use dotbat::projects;
@@ -18,7 +18,7 @@ use dotbat::ui::{self, Style};
 use dotbat::{PRODUCT, TAGLINE, VERSION};
 
 #[derive(Debug, Parser)]
-#[command(name = "dotbat", version = VERSION, about = ".Bat — personal macOS workstation")]
+#[command(name = "dotbat", version = VERSION, about = ".Bat — customizable terminal workstation")]
 struct Cli {
     #[command(subcommand)]
     command: Option<Commands>,
@@ -43,7 +43,8 @@ enum Commands {
     },
     /// Check environment and configuration
     Doctor,
-    /// Interactive first-run setup
+    /// Interactive first-run setup (alias: init)
+    #[command(alias = "init")]
     Setup,
     /// Pull the latest .Bat and reconcile
     Update {
@@ -61,7 +62,8 @@ enum Commands {
         #[arg(long)]
         edit: bool,
     },
-    /// List applications and status
+    /// List applications and status (alias: tools)
+    #[command(alias = "tools")]
     Apps {
         #[arg(long)]
         all: bool,
@@ -87,6 +89,25 @@ enum Commands {
     },
     /// List backups
     Backups,
+    /// Back up the currently managed files
+    Backup {
+        #[arg(long)]
+        dry_run: bool,
+    },
+    /// Show or switch the visual theme
+    Theme { name: Option<String> },
+    /// Show or switch the profile (tier)
+    Profile {
+        name: Option<String>,
+        /// Reconcile the workstation after switching
+        #[arg(long)]
+        apply: bool,
+    },
+    /// Remove .Bat-managed files (packages, backups and user config are kept)
+    Uninstall {
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// Restore a backup by id
     Restore {
         id: String,
@@ -163,6 +184,10 @@ fn dispatch(command: Option<Commands>) -> Result<u8, Box<dyn std::error::Error>>
         Some(Commands::Open { target, editor }) => open(target, editor),
         Some(Commands::New { name, base }) => new(name, base),
         Some(Commands::Backups) => backups(),
+        Some(Commands::Backup { dry_run }) => backup_now(dry_run),
+        Some(Commands::Theme { name }) => theme_command(name),
+        Some(Commands::Profile { name, apply }) => profile_command(name, apply),
+        Some(Commands::Uninstall { dry_run }) => uninstall(dry_run),
         Some(Commands::Restore { id, dry_run }) => restore(&id, dry_run),
         Some(Commands::Version) => {
             println!("dotbat {VERSION}");
@@ -186,9 +211,12 @@ fn home() {
         ("dotbat install", "Install or reconcile apps and dotfiles"),
         ("dotbat update", "Pull latest .Bat and reconcile"),
         ("dotbat config --show", "Inspect resolved configuration"),
+        ("dotbat theme", "List or switch the visual theme"),
+        ("dotbat profile", "List or switch the profile (tier)"),
         ("dotbat apps", "Show application status"),
         ("dotbat projects", "List configured projects"),
         ("dotbat open <name>", "Open a project in your editor"),
+        ("dotbat uninstall", "Remove .Bat-managed files"),
     ];
     for (command, description) in rows {
         ui::say(&format!("  {:<24} {description}", style.accent(command)));
@@ -424,6 +452,204 @@ fn restore(id: &str, dry_run: bool) -> Result<u8, Box<dyn std::error::Error>> {
                 "complete"
             }
         ),
+    );
+    Ok(0)
+}
+
+fn backup_now(dry_run: bool) -> Result<u8, Box<dyn std::error::Error>> {
+    let paths = Paths::resolve();
+    let style = Style::detect();
+    let (captured, directory) = install::backup_now(&paths, dry_run)?;
+    if captured.is_empty() {
+        ui::warn(&style, "No managed files found to back up");
+        return Ok(0);
+    }
+    for path in &captured {
+        ui::info(
+            &style,
+            &format!(
+                "{} {}",
+                if dry_run {
+                    "would back up"
+                } else {
+                    "backed up"
+                },
+                ui::display_path(path, &paths.home)
+            ),
+        );
+    }
+    match directory {
+        Some(directory) => ui::ok(
+            &style,
+            &format!(
+                "Backup {} created ({} files)",
+                directory.display(),
+                captured.len()
+            ),
+        ),
+        None => ui::ok(&style, "Dry run complete; nothing was copied"),
+    }
+    Ok(0)
+}
+
+fn theme_command(name: Option<String>) -> Result<u8, Box<dyn std::error::Error>> {
+    let paths = Paths::resolve();
+    let style = Style::detect();
+    let config = load_config()?;
+    let Some(name) = name else {
+        ui::say(&style.heading("Themes"));
+        for theme in THEMES {
+            let marker = if *theme == config.theme() { "*" } else { " " };
+            ui::say(&format!("  {marker} {theme}"));
+        }
+        ui::info(&style, "Switch with: dotbat theme <name>");
+        return Ok(0);
+    };
+    if !THEMES.contains(&name.as_str()) {
+        return Err(format!("Unknown theme '{name}'. Available: {}", THEMES.join(", ")).into());
+    }
+    dotbat::config::set_user_setting(
+        &paths.user_config(),
+        &paths.repo,
+        "appearance",
+        "theme",
+        &name,
+    )?;
+    ui::ok(&style, &format!("Theme set to {name}"));
+    repoint_starship_theme(&paths, &name, &style);
+    Ok(0)
+}
+
+/// If `~/.config/starship.toml` is a .Bat-managed link, point it at the new
+/// theme file (backing up the previous link target's backup entry first).
+fn repoint_starship_theme(paths: &Paths, theme: &str, style: &Style) {
+    let destination = paths.home.join(".config/starship.toml");
+    let themed = paths
+        .repo
+        .join("dotfiles/starship/themes")
+        .join(format!("{theme}.toml"));
+    if !themed.is_file() {
+        ui::warn(
+            style,
+            &format!("Theme file missing in checkout: {}", themed.display()),
+        );
+        return;
+    }
+    let Ok(metadata) = fs::symlink_metadata(&destination) else {
+        ui::info(
+            style,
+            "Run `dotbat install` to link the themed prompt config",
+        );
+        return;
+    };
+    if !metadata.file_type().is_symlink() {
+        ui::warn(
+            style,
+            "~/.config/starship.toml is not a .Bat link; leaving it unchanged",
+        );
+        return;
+    }
+    let Ok(current) = fs::canonicalize(&destination) else {
+        ui::warn(
+            style,
+            "~/.config/starship.toml link target is missing; run `dotbat install`",
+        );
+        return;
+    };
+    let repo = fs::canonicalize(&paths.repo).unwrap_or_else(|_| paths.repo.clone());
+    if current != repo && !current.starts_with(&repo) {
+        ui::warn(
+            style,
+            "~/.config/starship.toml points outside this checkout; leaving it unchanged",
+        );
+        return;
+    }
+    let mut session = backup::BackupSession::new(paths, "theme", false);
+    match backup::link_path(&themed, &destination, &mut session, false) {
+        Ok(_) => {
+            let _ = session.finish();
+            ui::ok(style, &format!("Prompt theme applied: {theme}"));
+        }
+        Err(error) => ui::warn(style, &format!("Could not repoint prompt config: {error}")),
+    }
+}
+
+fn profile_command(name: Option<String>, apply: bool) -> Result<u8, Box<dyn std::error::Error>> {
+    let paths = Paths::resolve();
+    let style = Style::detect();
+    let config = load_config()?;
+    let Some(name) = name else {
+        ui::say(&style.heading("Profiles"));
+        for tier in TIERS {
+            let marker = if *tier == config.tier() { "*" } else { " " };
+            let description = profile_description(&paths.repo, tier);
+            ui::say(&format!("  {marker} {tier:<10} {description}"));
+        }
+        ui::info(
+            &style,
+            "Switch with: dotbat profile <name> [--apply]  (or dotbat install --minimal|--standard|--full)",
+        );
+        return Ok(0);
+    };
+    if !TIERS.contains(&name.as_str()) {
+        return Err(format!("Unknown profile '{name}'. Available: {}", TIERS.join(", ")).into());
+    }
+    dotbat::config::set_user_setting(&paths.user_config(), &paths.repo, "profile", "tier", &name)?;
+    ui::ok(&style, &format!("Profile set to {name}"));
+    if apply {
+        install::install(InstallOptions {
+            tier: Some(name),
+            dry_run: false,
+            install_homebrew: false,
+            yes: false,
+            root: None,
+        })?;
+    } else {
+        ui::info(
+            &style,
+            "Run `dotbat install` to reconcile tools for this profile",
+        );
+    }
+    Ok(0)
+}
+
+fn profile_description(repo: &Path, tier: &str) -> String {
+    let path = repo.join("config/profiles").join(format!("{tier}.toml"));
+    let Ok(text) = fs::read_to_string(&path) else {
+        return String::new();
+    };
+    let Ok(value) = toml::from_str::<toml::Value>(&text) else {
+        return String::new();
+    };
+    value
+        .get("description")
+        .and_then(toml::Value::as_str)
+        .unwrap_or_default()
+        .to_string()
+}
+
+fn uninstall(dry_run: bool) -> Result<u8, Box<dyn std::error::Error>> {
+    let paths = Paths::resolve();
+    let style = Style::detect();
+    let actions = install::uninstall(&paths, dry_run)?;
+    if actions.is_empty() {
+        ui::ok(&style, "Nothing .Bat-managed found; already uninstalled");
+        return Ok(0);
+    }
+    for action in &actions {
+        ui::info(&style, action);
+    }
+    ui::ok(
+        &style,
+        if dry_run {
+            "Uninstall dry run complete"
+        } else {
+            "Uninstall complete"
+        },
+    );
+    ui::info(
+        &style,
+        "Kept: Homebrew packages, backups (dotbat backups), and your user config",
     );
     Ok(0)
 }
