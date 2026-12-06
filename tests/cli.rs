@@ -521,6 +521,141 @@ fn packaged_tarball_layout_links_the_native_binary() {
 }
 
 #[test]
+fn banner_is_seeded_mono_and_stacked_when_narrow() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+
+    let first = dotbat(
+        home,
+        &["banner", "--seed", "42", "--color", "mono", "--art-only"],
+    );
+    assert!(
+        first.status.success(),
+        "{}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    let second = dotbat(
+        home,
+        &["banner", "--seed", "42", "--color", "mono", "--art-only"],
+    );
+    assert_eq!(
+        first.stdout, second.stdout,
+        "seeded banner must be reproducible"
+    );
+    let text = String::from_utf8_lossy(&first.stdout);
+    assert!(text.contains('█'), "{text}");
+    assert!(!text.contains('\u{1b}'), "mono banner must have no escapes");
+
+    // Different seed, different artwork.
+    let other = dotbat(
+        home,
+        &["banner", "--seed", "7", "--color", "mono", "--art-only"],
+    );
+    assert_ne!(first.stdout, other.stdout);
+
+    // Narrow width stacks the system panel below the artwork.
+    let narrow = dotbat(
+        home,
+        &["banner", "--seed", "42", "--color", "mono", "--width", "44"],
+    );
+    assert!(narrow.status.success());
+    let narrow_text = String::from_utf8_lossy(&narrow.stdout);
+    assert!(narrow_text.contains("SYSTEM"), "{narrow_text}");
+    assert!(narrow_text.contains("Profile"), "{narrow_text}");
+    let profile_at = narrow_text.find("Profile").unwrap();
+    let art_at = narrow_text.find('█').unwrap();
+    assert!(profile_at > art_at);
+}
+
+#[test]
+fn banner_truecolor_emits_escapes_without_no_color() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+    let output = Command::new(env!("CARGO_BIN_EXE_dotbat"))
+        .args([
+            "banner",
+            "--seed",
+            "42",
+            "--color",
+            "truecolor",
+            "--art-only",
+        ])
+        .env("HOME", home)
+        .env("XDG_CONFIG_HOME", home.join("config"))
+        .env("XDG_STATE_HOME", home.join("state"))
+        .env("ORRERY_ROOT", env!("CARGO_MANIFEST_DIR"))
+        .env_remove("NO_COLOR")
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        text.contains("\u{1b}[38;2;"),
+        "expected truecolor escapes: {text:?}"
+    );
+}
+
+#[test]
+fn banner_disabled_by_config_prints_nothing_unless_forced() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+    let config_dir = home.join("config/dotbat");
+    std::fs::create_dir_all(&config_dir).unwrap();
+    std::fs::write(
+        config_dir.join("dotbat.toml"),
+        "[appearance]\nbanner = false\n",
+    )
+    .unwrap();
+    let quiet = dotbat(home, &["banner", "--seed", "42", "--color", "mono"]);
+    assert!(quiet.status.success());
+    assert!(
+        quiet.stdout.is_empty(),
+        "disabled banner must print nothing"
+    );
+    let forced = dotbat(
+        home,
+        &["banner", "--seed", "42", "--color", "mono", "--force"],
+    );
+    assert!(forced.status.success());
+    assert!(String::from_utf8_lossy(&forced.stdout).contains('█'));
+}
+
+#[test]
+fn system_json_reports_detected_fields() {
+    let dir = tempfile::tempdir().unwrap();
+    let output = dotbat(dir.path(), &["system", "--json"]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let data: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(data[".BAT"]["Profile"], "standard");
+    assert_eq!(data[".BAT"]["Theme"], "bat-midnight");
+    assert!(data["SYSTEM"]["OS"].as_str().is_some_and(|v| !v.is_empty()));
+    assert!(data["HARDWARE"]["CPU"]
+        .as_str()
+        .is_some_and(|v| !v.is_empty()));
+}
+
+#[test]
+fn completions_cover_supported_shells() {
+    let dir = tempfile::tempdir().unwrap();
+    for shell in ["zsh", "bash", "fish"] {
+        let out = dotbat(dir.path(), &["completions", shell]);
+        assert!(out.status.success(), "{shell}");
+        assert!(
+            String::from_utf8_lossy(&out.stdout).contains("dotbat"),
+            "{shell}"
+        );
+    }
+    let zsh = dotbat(dir.path(), &["completions", "zsh"]);
+    assert!(String::from_utf8_lossy(&zsh.stdout).contains("#compdef dotbat"));
+    let bogus = dotbat(dir.path(), &["completions", "powershell"]);
+    assert!(!bogus.status.success());
+}
+
+#[test]
 fn legacy_config_and_block_are_honoured() {
     let dir = tempfile::tempdir().unwrap();
     let home = dir.path();

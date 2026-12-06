@@ -5,8 +5,8 @@
   macOS          15.0.1
   Arch           aarch64
   Shell          /bin/zsh
-  Repo           /Users/caijohnson/Developer/orrery-rust
-  User config    ~/config/dotbat/dotbat.toml
+  Repo           ~/Developer/orrery-rust
+  User config    ~/.config/dotbat/dotbat.toml
   State          missing
 
 Core tools
@@ -15,7 +15,7 @@ Core tools
   ✓ git              git version 2.56.1
   ✓ gh               gh version 2.96.0 (2026-07-02)
 https://github.com/cli/cli/releases/tag/v2.96.0
-  × gh auth          not authenticated
+  ✓ gh auth          authenticated
   ✓ python3          Python 3.14.2
   ✓ node             
   ✓ zsh              zsh 5.9 (arm64-apple-darwin24.0)

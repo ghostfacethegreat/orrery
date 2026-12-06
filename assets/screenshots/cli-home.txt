@@ -1,6 +1,6 @@
 
 .Bat  1.1.0
-  Your terminal. Your workflow. Your environment.
+  One environment. One installation. Complete control.
 
   dotbat doctor            Check your environment
   dotbat install           Install or reconcile apps and dotfiles
@@ -11,5 +11,7 @@
   dotbat apps              Show application status
   dotbat projects          List configured projects
   dotbat open <name>       Open a project in your editor
+  dotbat banner            Procedural startup banner preview
+  dotbat system            Detected system information
   dotbat uninstall         Remove .Bat-managed files
 

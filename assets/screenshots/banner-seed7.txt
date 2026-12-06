@@ -1,0 +1,24 @@
+                       █ █                         SYSTEM
+                       ███                           OS      macOS 15.0.1
+                    █████████                        Host    Cais-MacBook-Air.local
+               █████▓▓▓███▓▓▓█████                   Kernel  macOS 24.0.0
+          █████▓████▓▓▒███▒▓▓████▓█████              Arch    aarch64
+      ████▓▓▓▓▓█    ██▓███▓██    █▓▓▓▓▓████
+  ████    ██▓██       █████       ██▓██    ████    TERMINAL
+███         █           █           █         ███    Shell     zsh (zsh 5.9 (arm64-apple-darwin24.0))
+                        █                            Terminal  ghostty
+                                                     Width     120 cols
+
+                                                   HARDWARE
+                                                     CPU     Apple M1
+                                                     Memory  3 GiB used / 8 GiB
+                                                     Disk    188 GiB used / 228 GiB (98%)
+
+                                                   DEVELOPMENT
+                                                     Git     2.56.1
+                                                     Rust    1.100.1 (20ddd0171 2026-11-25)
+                                                     Python  3.14.2
+
+                                                   .BAT
+                                                     Profile  standard
+                                                     Theme    bat-midnight

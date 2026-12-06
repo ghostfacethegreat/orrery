@@ -108,6 +108,33 @@ enum Commands {
         #[arg(long)]
         dry_run: bool,
     },
+    /// Print the procedural ASCII startup banner (artwork + system info).
+    /// Prints nothing when disabled in config or when the config is
+    /// invalid, so it is safe to call from shell startup.
+    Banner {
+        /// Reproducible artwork seed
+        #[arg(long)]
+        seed: Option<u64>,
+        /// Colour mode: auto, truecolor, 256, ansi, mono
+        #[arg(long)]
+        color: Option<String>,
+        /// Terminal width in columns (layout)
+        #[arg(long)]
+        width: Option<usize>,
+        /// Artwork only, no system information panel
+        #[arg(long)]
+        art_only: bool,
+        /// Print even when disabled in config
+        #[arg(long)]
+        force: bool,
+    },
+    /// Show detected system information
+    System {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Print shell completion script (zsh, bash or fish)
+    Completions { shell: String },
     /// Restore a backup by id
     Restore {
         id: String,
@@ -188,6 +215,15 @@ fn dispatch(command: Option<Commands>) -> Result<u8, Box<dyn std::error::Error>>
         Some(Commands::Theme { name }) => theme_command(name),
         Some(Commands::Profile { name, apply }) => profile_command(name, apply),
         Some(Commands::Uninstall { dry_run }) => uninstall(dry_run),
+        Some(Commands::Banner {
+            seed,
+            color,
+            width,
+            art_only,
+            force,
+        }) => banner_command(seed, color, width, art_only, force),
+        Some(Commands::System { json }) => system_command(json),
+        Some(Commands::Completions { shell }) => completions_command(&shell),
         Some(Commands::Restore { id, dry_run }) => restore(&id, dry_run),
         Some(Commands::Version) => {
             println!("dotbat {VERSION}");
@@ -216,6 +252,8 @@ fn home() {
         ("dotbat apps", "Show application status"),
         ("dotbat projects", "List configured projects"),
         ("dotbat open <name>", "Open a project in your editor"),
+        ("dotbat banner", "Procedural startup banner preview"),
+        ("dotbat system", "Detected system information"),
         ("dotbat uninstall", "Remove .Bat-managed files"),
     ];
     for (command, description) in rows {
@@ -694,6 +732,100 @@ fn uninstall(dry_run: bool) -> Result<u8, Box<dyn std::error::Error>> {
         &style,
         "Kept: Homebrew packages, backups (dotbat backups), and your user config",
     );
+    Ok(0)
+}
+
+fn banner_command(
+    seed: Option<u64>,
+    color: Option<String>,
+    width: Option<usize>,
+    art_only: bool,
+    force: bool,
+) -> Result<u8, Box<dyn std::error::Error>> {
+    use std::io::IsTerminal;
+
+    use dotbat::banner::{self, ColorMode};
+
+    let paths = Paths::resolve();
+    // Startup-safe by design: an unreadable/invalid config or a disabled
+    // banner prints nothing and succeeds, so shell startup can call this
+    // unconditionally. `dotbat doctor` diagnoses config problems.
+    let config = match Config::load(LoadOptions::default()) {
+        Ok(config) => config,
+        Err(_) => return Ok(0),
+    };
+    if !force && !config.banner_enabled() {
+        return Ok(0);
+    }
+    let mode = match color {
+        Some(value) => ColorMode::parse(&value).ok_or_else(|| {
+            format!(
+                "Unknown colour mode '{value}'. Available: {}",
+                ColorMode::names()
+            )
+        })?,
+        None => ColorMode::parse(&config.banner_color()).unwrap_or(ColorMode::Auto),
+    };
+    let seed = seed
+        .or_else(|| {
+            std::env::var("DOTBAT_BANNER_SEED")
+                .ok()
+                .and_then(|v| v.trim().parse::<u64>().ok())
+        })
+        .filter(|value| *value != 0)
+        .or_else(|| {
+            let configured = config.banner_seed();
+            (configured != 0).then_some(configured)
+        })
+        .unwrap_or_else(banner::random_seed);
+    let width = width.unwrap_or_else(dotbat::system::terminal_width);
+    let sections = if art_only || !config.system_info_enabled() {
+        Vec::new()
+    } else {
+        dotbat::system::collect_with_width(&config, &paths.home, Some(width))
+    };
+    let style =
+        if banner::resolve_mode(mode, std::io::stdout().is_terminal()) == banner::Resolved::Mono {
+            Style::new(false)
+        } else {
+            Style::detect()
+        };
+    let rendered = banner::render(&sections, &config.theme(), seed, mode, width, &style);
+    if !rendered.is_empty() {
+        ui::say(&rendered);
+    }
+    Ok(0)
+}
+
+fn system_command(json_out: bool) -> Result<u8, Box<dyn std::error::Error>> {
+    let paths = Paths::resolve();
+    let config = load_config()?;
+    let sections = dotbat::system::collect(&config, &paths.home);
+    if json_out {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&dotbat::system::to_json(&sections))?
+        );
+    } else {
+        let style = Style::detect();
+        for line in dotbat::system::render_lines(&sections, &style) {
+            ui::say(&line);
+        }
+    }
+    Ok(0)
+}
+
+fn completions_command(shell: &str) -> Result<u8, Box<dyn std::error::Error>> {
+    use clap::CommandFactory;
+    use clap_complete::{generate, Shell};
+
+    let shell = match shell {
+        "zsh" => Shell::Zsh,
+        "bash" => Shell::Bash,
+        "fish" => Shell::Fish,
+        other => return Err(format!("Unsupported shell '{other}'. Use: zsh, bash, fish").into()),
+    };
+    generate(shell, &mut Cli::command(), "dotbat", &mut std::io::stdout());
     Ok(0)
 }
 

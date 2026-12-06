@@ -1,9 +1,9 @@
 
   .Bat 1.1.0
-  Your terminal. Your workflow. Your environment.
+  One environment. One installation. Complete control.
 ──────────────────────────────────────────────────────────────────
 · Tier: minimal
-· Root: /Users/caijohnson/Developer/orrery-rust
+· Root: ~/Developer/orrery-rust
 ! Dry run: no files, symlinks, or packages will be changed
 
 ◆ Preflight
@@ -56,7 +56,7 @@
 · ~/.local/bin/dotbat: would link
 
 ◆ User config
-· Would create ~/config/dotbat/dotbat.toml
+· Would create ~/.config/dotbat/dotbat.toml
 
 ──────────────────────────────────────────────────────────────────
 ✓ Dry run complete

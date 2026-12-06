@@ -329,9 +329,21 @@ def _validate_shape(data: Dict[str, Any], errors: List[str]) -> None:
         theme = appearance.get("theme", "bat-midnight")
         if theme not in THEMES:
             errors.append("appearance.theme must be one of: {0}".format(", ".join(THEMES)))
-        for key in ("welcome", "nerd_fonts"):
+        for key in ("welcome", "nerd_fonts", "banner", "system_info"):
             if key in appearance and not isinstance(appearance[key], bool):
                 errors.append("appearance.{0} must be true or false".format(key))
+        if "banner_color" in appearance and appearance["banner_color"] not in (
+            "auto", "truecolor", "256", "ansi", "mono"
+        ):
+            errors.append(
+                "appearance.banner_color must be one of: auto, truecolor, 256, ansi, mono"
+            )
+        if "banner_seed" in appearance:
+            seed = appearance["banner_seed"]
+            if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
+                errors.append(
+                    "appearance.banner_seed must be a non-negative integer (0 chooses randomly)"
+                )
 
     paths = data.get("paths", {})
     if not isinstance(paths, dict):

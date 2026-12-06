@@ -97,7 +97,7 @@ impl Installer {
     fn banner(&self) {
         ui::say("");
         ui::say(&format!("  .Bat {VERSION}"));
-        ui::say("  Your terminal. Your workflow. Your environment.");
+        ui::say("  One environment. One installation. Complete control.");
         ui::rule(&self.style, 66);
         ui::info(&self.style, &format!("Tier: {}", self.config.tier()));
         ui::info(

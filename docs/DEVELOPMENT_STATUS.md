@@ -17,6 +17,8 @@ Last updated: 2026-12-06
 | Rust `profile` | Implemented: list/switch tier in user config, `--apply` reconciles |
 | Rust `backup` | Implemented: snapshots currently managed files without modifying them |
 | Rust `uninstall` | Implemented: removes only .Bat-owned links + shell block (current or legacy markers) |
+| Rust `banner` / `system` | Implemented: seeded procedural ASCII bat + native concurrent system-info detection (no fastfetch dependency); wide/narrow layouts, truecolor/256/ANSI/mono, NO_COLOR honoured; ~19 ms added shell startup measured on Apple Silicon |
+| Rust `completions` | Implemented for zsh/bash/fish via clap_complete |
 | Installer CLI linking | Prefers `target/release/dotbat` (built by `install.sh` when Cargo exists), else the Python launcher |
 | .Bat rebrand | Done user-facing; legacy Orrery paths/markers/env vars still honoured (see CHANGELOG) |
 | macOS and Ubuntu CI | Runs shell, Python and Rust checks |
@@ -35,10 +37,12 @@ The Python implementation is not removed until the Rust binary passes:
 
 ## Known gaps
 
-- The Python fallback CLI does not implement `theme`, `profile`, `backup`
-  or `uninstall` (Rust-only commands). `uninstall.sh` delegates to the
-  Rust binary when a release build exists and otherwise uses its built-in
-  Python cleanup.
+- The Python fallback CLI does not implement `theme`, `profile`, `backup`,
+  `uninstall`, `banner`, `system` or `completions` (Rust-only commands).
+  `uninstall.sh` delegates to the Rust binary when a release build exists
+  and otherwise uses its built-in Python cleanup. The zsh startup hook
+  suppresses banner errors so a Python-fallback install never breaks
+  shell startup.
 - `--install-homebrew` prints official instructions instead of executing the
   mutable upstream installer script.
 - Interactive setup is covered by merge/non-TTY tests and an `expect`-based PTY test.

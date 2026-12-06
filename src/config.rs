@@ -183,6 +183,43 @@ impl Config {
             .unwrap_or(true)
     }
 
+    /// Startup banner on/off. Falls back to `welcome` when unset so older
+    /// configs that disabled the greeting stay quiet.
+    pub fn banner_enabled(&self) -> bool {
+        self.data
+            .get("appearance")
+            .and_then(|appearance| appearance.get("banner"))
+            .and_then(toml::Value::as_bool)
+            .unwrap_or_else(|| self.welcome())
+    }
+
+    pub fn system_info_enabled(&self) -> bool {
+        self.data
+            .get("appearance")
+            .and_then(|appearance| appearance.get("system_info"))
+            .and_then(toml::Value::as_bool)
+            .unwrap_or(true)
+    }
+
+    pub fn banner_color(&self) -> String {
+        self.data
+            .get("appearance")
+            .and_then(|appearance| appearance.get("banner_color"))
+            .and_then(toml::Value::as_str)
+            .unwrap_or("auto")
+            .to_string()
+    }
+
+    /// Fixed artwork seed; 0 means "random each session".
+    pub fn banner_seed(&self) -> u64 {
+        self.data
+            .get("appearance")
+            .and_then(|appearance| appearance.get("banner_seed"))
+            .and_then(toml::Value::as_integer)
+            .unwrap_or(0)
+            .max(0) as u64
+    }
+
     pub fn nvim_profile(&self) -> String {
         self.data
             .get("editor")
@@ -564,11 +601,29 @@ fn validate_shape(data: &toml::Value, errors: &mut Vec<String>) {
                         THEMES.join(", ")
                     ));
                 }
-                for key in ["welcome", "nerd_fonts"] {
+                for key in ["welcome", "nerd_fonts", "banner", "system_info"] {
                     if let Some(value) = table.get(key) {
                         if !value.is_bool() {
                             errors.push(format!("appearance.{key} must be true or false"));
                         }
+                    }
+                }
+                if let Some(value) = table.get("banner_color") {
+                    match value.as_str() {
+                        Some("auto" | "truecolor" | "256" | "ansi" | "mono") => {}
+                        _ => errors.push(
+                            "appearance.banner_color must be one of: auto, truecolor, 256, ansi, mono"
+                                .to_string(),
+                        ),
+                    }
+                }
+                if let Some(value) = table.get("banner_seed") {
+                    match value.as_integer() {
+                        Some(seed) if seed >= 0 => {}
+                        _ => errors.push(
+                            "appearance.banner_seed must be a non-negative integer (0 chooses randomly)"
+                                .to_string(),
+                        ),
                     }
                 }
             }

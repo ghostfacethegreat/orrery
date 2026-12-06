@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>.Bat — Your terminal. Your workflow. Your environment.</title>
+  <title>.Bat — One environment. One installation. Complete control.</title>
   <meta name="description" content=".Bat is a customizable macOS terminal development workstation: Zsh, the Starship prompt, curated CLI tools, TOML configuration, profiles, and themes.">
   <link rel="icon" href="assets/bat-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -32,9 +32,9 @@
   <main id="main">
     <section class="hero container" id="top" aria-labelledby="hero-title">
       <h1 id="hero-title">
-        <img src="assets/bat-wordmark.svg" alt=".Bat — Your terminal. Your workflow. Your environment." width="920" height="220">
+        <img src="assets/bat-wordmark.svg" alt=".Bat — One environment. One installation. Complete control." width="920" height="220">
       </h1>
-      <p class="hero-tagline">Your terminal. Your workflow. Your environment.</p>
+      <p class="hero-tagline">One environment. One installation. Complete control.</p>
       <p class="hero-lede">
         .Bat is a customizable macOS terminal development workstation — Zsh,
         the Starship prompt, curated CLI tools, TOML configuration, profiles,
@@ -119,7 +119,7 @@
           </div>
           <pre tabindex="0" aria-label="Terminal capture of the dotbat command map">
 .Bat  1.1.0
-  Your terminal. Your workflow. Your environment.
+  One environment. One installation. Complete control.
 
   dotbat doctor            Check your environment
   dotbat install           Install or reconcile apps and dotfiles
@@ -212,6 +212,37 @@ Dotfiles
 
 </pre>
           <figcaption>Real capture: <code>dotbat doctor</code> checks your environment, core tools, enabled applications, and dotfiles.</figcaption>
+        </figure>
+        <figure class="terminal">
+          <div class="terminal-bar" aria-hidden="true">
+            <span class="terminal-dots"><span></span><span></span><span></span></span>
+            <span>dotbat banner --seed 7 --color mono --width 120</span>
+          </div>
+          <pre tabindex="0" aria-label="Terminal capture of the .Bat startup banner">                       █ █                         SYSTEM
+                       ███                           OS      macOS 15.0.1
+                    █████████                        Host    Cais-MacBook-Air.local
+               █████▓▓▓███▓▓▓█████                   Kernel  macOS 24.0.0
+          █████▓████▓▓▒███▒▓▓████▓█████              Arch    aarch64
+      ████▓▓▓▓▓█    ██▓███▓██    █▓▓▓▓▓████
+  ████    ██▓██       █████       ██▓██    ████    TERMINAL
+███         █           █           █         ███    Shell     zsh (zsh 5.9 (arm64-apple-darwin24.0))
+                        █                            Terminal  ghostty
+                                                     Width     120 cols
+
+                                                   HARDWARE
+                                                     CPU     Apple M1
+                                                     Memory  3 GiB used / 8 GiB
+                                                     Disk    188 GiB used / 228 GiB (98%)
+
+                                                   DEVELOPMENT
+                                                     Git     2.56.1
+                                                     Rust    1.100.1 (20ddd0171 2026-11-25)
+                                                     Python  3.14.2
+
+                                                   .BAT
+                                                     Profile  standard
+                                                     Theme    bat-midnight</pre>
+          <figcaption>Startup banner: procedural artwork (seed 7) beside detected system information. Every session generates a fresh, symmetric variant.</figcaption>
         </figure>
       </div>
     </section>
@@ -391,7 +422,7 @@ Dotfiles
           <img src="assets/bat-mark.svg" alt="" width="32" height="32">
           <span>.Bat</span>
         </a>
-        <p class="footer-tagline">Your terminal. Your workflow. Your environment.</p>
+        <p class="footer-tagline">One environment. One installation. Complete control.</p>
       </div>
       <nav class="footer-nav" aria-label="Footer">
         <ul>

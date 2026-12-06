@@ -41,6 +41,10 @@ pytorch = false # never installed automatically (large download)
 theme = "bat-midnight"
 welcome = true
 nerd_fonts = true
+banner = true # procedural ASCII startup banner (defaults to `welcome` when unset)
+system_info = true # show detected system information beside the banner
+banner_color = "auto" # auto | truecolor | 256 | ansi | mono (NO_COLOR always wins)
+banner_seed = 0 # 0 = random artwork each session; set a number to pin one design
 
 [paths]
 # Directories scanned by `dotbat projects`. Only existing directories are read.

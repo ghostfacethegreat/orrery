@@ -79,7 +79,7 @@ class Installer:
     def _banner(self) -> None:
         say()
         say("  .Bat " + __version__)
-        say("  Your terminal. Your workflow. Your environment.")
+        say("  One environment. One installation. Complete control.")
         rule()
         info("Tier: {0}".format(self.config.tier))
         info("Root: {0}".format(display_path(self.paths.repo)))

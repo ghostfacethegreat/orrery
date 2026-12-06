@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <strong>Your terminal. Your workflow. Your environment.</strong>
+  <strong>One environment. One installation. Complete control.</strong>
   <br>
   A customizable macOS development workstation for code, school, creative projects, and AI agents.
 </p>
@@ -50,7 +50,8 @@ Captured from the real `dotbat` 1.1.0 binary (no mockups):
 Plain-text captures of actual runs live in [`assets/screenshots/`](assets/screenshots/):
 [`doctor.txt`](assets/screenshots/doctor.txt) ·
 [`apps.txt`](assets/screenshots/apps.txt) ·
-[`install-dry-run.txt`](assets/screenshots/install-dry-run.txt)
+[`install-dry-run.txt`](assets/screenshots/install-dry-run.txt) ·
+[`banner-seed7.txt`](assets/screenshots/banner-seed7.txt)
 
 ## Quick install
 
@@ -237,9 +238,48 @@ dotbat backups                 # list backups
 dotbat restore <backup-id>     # conservative restore
 dotbat projects                # list project folders
 dotbat open miyori-ai          # open a named project
+dotbat banner                  # procedural startup banner + system info
+dotbat banner --seed 42 --color mono --art-only
+dotbat system                  # detected system information (--json too)
+dotbat completions zsh         # shell completions (zsh | bash | fish)
 dotbat uninstall               # remove .Bat-managed files (keeps packages/backups/config)
 dotbat uninstall --dry-run     # preview uninstall
 ```
+
+## Startup banner and system information
+
+New interactive shells open with a procedurally generated ASCII bat —
+fresh geometry on every session (wing span, drop, scallops and contour
+linework drawn from a seed, always symmetric, never a stored banner) —
+beside a panel of real detected system information. Detection is native
+Rust (no fastfetch dependency), concurrent, and bounded: measured at
+~19 ms of added shell-startup time on Apple Silicon. It only ever runs
+in interactive TTY shells, once per session, and prints nothing when
+disabled or misconfigured.
+
+```sh
+dotbat banner                 # preview it (same as startup)
+dotbat banner --seed 7        # reproducible artwork for testing/sharing
+dotbat system                 # just the information panel
+dotbat system --json          # machine-readable
+DOTBAT_NO_BANNER=1 zsh        # per-session opt-out
+```
+
+Tune it in `[appearance]` (see `dotbat config --edit`):
+
+```toml
+banner = true          # startup artwork on/off (defaults to `welcome`)
+system_info = true     # show the info panel beside the artwork
+banner_color = "auto"  # auto | truecolor | 256 | ansi | mono
+banner_seed = 0        # 0 = random each session; pin a number to keep one design
+```
+
+Colour follows the terminal: truecolor and 256-colour are detected from
+`COLORTERM`/`TERM`, `NO_COLOR` always forces monochrome, and narrow
+terminals stack the panel under the artwork instead of beside it. No
+serial numbers, private identifiers or environment values are collected,
+nothing is transmitted, and Node's version probe is deliberately skipped
+at startup (its process startup is too variable for a per-shell cost).
 
 ## Safe by design
 

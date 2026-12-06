@@ -20,6 +20,17 @@ work that has landed on the branch but is not yet part of a release.
   shell block. Homebrew packages, backups and the user config are kept.
 - `dotbat tools` as an alias for `dotbat apps`; `dotbat init` as an alias
   for `dotbat setup`.
+- `dotbat banner` — procedural ASCII bat artwork generated fresh per
+  session from a seed (wing geometry, scallops and contour linework vary;
+  always symmetric), with truecolor/256/ANSI/mono rendering and `NO_COLOR`
+  support. Shown once per interactive TTY shell via the zsh integration;
+  opt out with `DOTBAT_NO_BANNER=1` or `[appearance] banner = false`.
+- `dotbat system` — detected system information panel (OS, host, kernel,
+  uptime, shell, terminal, CPU, memory, disk, Git/Rust/Python versions,
+  active profile/theme), also rendered beside the banner artwork
+  (stacked on narrow terminals). Native concurrent detection; no
+  fastfetch dependency. `--json` supported.
+- `dotbat completions <zsh|bash|fish>` — shell completion scripts.
 - Tagged-release workflow producing macOS arm64 and Linux x86_64 tarballs
   with SHA-256 checksums, and a GitHub Pages workflow for the static
   website in `website/`.
@@ -29,7 +40,7 @@ work that has landed on the branch but is not yet part of a release.
 ### Changed
 
 - Product branding is now **.Bat** everywhere user-facing (wordmark,
-  tagline “Your terminal. Your workflow. Your environment.”, README,
+  tagline “One environment. One installation. Complete control.”, README,
   docs). The GitHub repository slug is unchanged for now and still
   resolves at `ghostfacethegreat/orrery`.
 - Default configuration is `config/dotbat.toml`; the managed shell
