@@ -1,11 +1,14 @@
 # Changelog
 
 All notable changes to .Bat are documented here. This project follows
-[Semantic Versioning](https://semver.org). Until the first tagged release,
-the `main` branch is the development version and entries below describe
-work that has landed on the branch but is not yet part of a release.
+[Semantic Versioning](https://semver.org). Entries under
+`[Unreleased]` describe work that is not yet part of a tagged release.
 
 ## [Unreleased]
+
+Nothing yet.
+
+## [1.1.0] — 2026-12-06
 
 ### Added
 
@@ -72,9 +75,3 @@ work that has landed on the branch but is not yet part of a release.
 - Python `doctor` now recognises the shell block written by both the
   Python and Rust installers.
 
-## [1.1.0] — pre-release development snapshot
-
-The 1.1.0 version string in `Cargo.toml` / `lib/orrery` refers to the
-working pre-release codebase (Python CLI plus the in-progress native Rust
-CLI). No tagged GitHub release has been published under this name yet; see
-the release workflow and [ROADMAP.md](ROADMAP.md).
