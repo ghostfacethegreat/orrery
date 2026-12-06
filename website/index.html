@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>.Bat — Your terminal. Your workflow. Your environment.</title>
+  <meta name="description" content=".Bat is a customizable macOS terminal development workstation: Zsh, the Starship prompt, curated CLI tools, TOML configuration, profiles, and themes.">
+  <link rel="icon" href="assets/bat-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label=".Bat home">
+        <img src="assets/bat-mark.svg" alt="" width="38" height="38">
+        <span>.Bat</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#profiles">Profiles</a></li>
+          <li><a href="#themes">Themes</a></li>
+          <li><a href="#install">Install</a></li>
+          <li><a href="https://github.com/ghostfacethegreat/orrery">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero container" id="top" aria-labelledby="hero-title">
+      <h1 id="hero-title">
+        <img src="assets/bat-wordmark.svg" alt=".Bat — Your terminal. Your workflow. Your environment." width="920" height="220">
+      </h1>
+      <p class="hero-tagline">Your terminal. Your workflow. Your environment.</p>
+      <p class="hero-lede">
+        .Bat is a customizable macOS terminal development workstation — Zsh,
+        the Starship prompt, curated CLI tools, TOML configuration, profiles,
+        and themes, in one reproducible setup.
+      </p>
+
+      <div class="command-block">
+        <div class="command-row">
+          <code id="install-command">curl -fsSL https://raw.githubusercontent.com/ghostfacethegreat/orrery/main/bootstrap.sh | bash -s -- --full</code>
+          <button class="copy-button" type="button" data-copy-target="install-command" aria-describedby="copy-status">Copy</button>
+        </div>
+        <p class="copy-status" id="copy-status" role="status" aria-live="polite"></p>
+      </div>
+
+      <p class="hero-notes">
+        <span>Preview first with <code>--dry-run</code></span><span>No <code>sudo</code> for normal installs</span><span>Never changes your login shell</span>
+      </p>
+    </section>
+
+    <section class="section" id="features" aria-labelledby="features-title">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="features-title">Features</h2>
+          <p>A considered terminal, organized into profiles you choose — not one mandatory pile of packages.</p>
+        </div>
+
+        <ul class="card-grid">
+          <li class="card">
+            <h3>Zsh and Starship</h3>
+            <p>A Zsh shell with the Starship prompt at the center of the workstation.</p>
+          </li>
+          <li class="card">
+            <h3>Curated CLI tools</h3>
+            <p>
+              tmux, Neovim, zoxide, fzf, ripgrep, fd, bat, eza, and jq are part of
+              Minimal — broader profiles add more.
+            </p>
+          </li>
+          <li class="card">
+            <h3>Profiles</h3>
+            <p>
+              Choose <code>minimal</code>, <code>standard</code>, or <code>full</code>.
+              Broader profiles add tools on top of the previous tier.
+            </p>
+          </li>
+          <li class="card">
+            <h3>TOML configuration</h3>
+            <p>
+              Keep your workstation settings in TOML, and inspect the resolved
+              configuration with <code>dotbat config --show</code>.
+            </p>
+          </li>
+          <li class="card">
+            <h3>Themes</h3>
+            <p>
+              <code>bat-midnight</code>, <code>bat-ultraviolet</code>, and
+              <code>bat-ice</code>. Switch with <code>dotbat theme bat-ice</code>.
+            </p>
+          </li>
+          <li class="card">
+            <h3>Safe by design</h3>
+            <p>
+              Managed files are backed up before they are replaced, installs can be
+              previewed with a dry run, and uninstall removes only .Bat-managed files.
+            </p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="preview" aria-labelledby="preview-title">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="preview-title">Terminal preview</h2>
+          <p>Real captures of the <code>dotbat</code> command — not mockups.</p>
+        </div>
+
+        <figure class="terminal">
+          <div class="terminal-bar" aria-hidden="true">
+            <span class="terminal-dots"><span></span><span></span><span></span></span>
+            <span>dotbat</span>
+          </div>
+          <pre tabindex="0" aria-label="Terminal capture of the dotbat command map">
+.Bat  1.1.0
+  Your terminal. Your workflow. Your environment.
+
+  dotbat doctor            Check your environment
+  dotbat install           Install or reconcile apps and dotfiles
+  dotbat update            Pull latest .Bat and reconcile
+  dotbat config --show     Inspect resolved configuration
+  dotbat theme             List or switch the visual theme
+  dotbat profile           List or switch the profile (tier)
+  dotbat apps              Show application status
+  dotbat projects          List configured projects
+  dotbat open &lt;name&gt;       Open a project in your editor
+  dotbat uninstall         Remove .Bat-managed files
+
+</pre>
+          <figcaption>Real capture: running <code>dotbat</code> shows this command map.</figcaption>
+        </figure>
+
+        <figure class="terminal">
+          <div class="terminal-bar" aria-hidden="true">
+            <span class="terminal-dots"><span></span><span></span><span></span></span>
+            <span>dotbat doctor</span>
+          </div>
+          <pre class="tall" tabindex="0" aria-label="Terminal capture of dotbat doctor">
+.Bat Doctor
+──────────────────────────────────────────────────────────────────
+  .Bat           1.1.0
+  macOS          15.0.1
+  Arch           aarch64
+  Shell          /bin/zsh
+  Repo           /Users/caijohnson/Developer/orrery-rust
+  User config    ~/config/dotbat/dotbat.toml
+  State          missing
+
+Core tools
+──────────────────────────────────────────────────────────────────
+  ✓ Homebrew         Homebrew 7.0.19
+  ✓ git              git version 2.56.1
+  ✓ gh               gh version 2.96.0 (2026-07-02)
+https://github.com/cli/cli/releases/tag/v2.96.0
+  × gh auth          not authenticated
+  ✓ python3          Python 3.14.2
+  ✓ node             
+  ✓ zsh              zsh 5.9 (arm64-apple-darwin24.0)
+
+Enabled applications
+──────────────────────────────────────────────────────────────────
+  ✓ git              git
+  ✓ gh               gh
+  × starship         starship
+  × tmux             tmux
+  × neovim           nvim
+  ✓ mise             mise
+  ✓ zoxide           zoxide
+  ✓ fzf              fzf
+  ✓ ripgrep          rg
+  ✓ fd               fd
+  ✓ bat              bat
+  ✓ eza              eza
+  ✓ jq               jq
+  ✓ python           python3
+  ✓ node             node
+  ✓ uv               uv
+  ✓ zsh-autosuggestions zsh-autosuggestions
+  ✓ zsh-syntax-highlighting zsh-syntax-highlighting
+  × atuin            atuin
+  × sesh             sesh
+  × superfile        spf
+  × television       tv
+  × workmux          workmux
+  × worktrunk        wt
+  × lazygit          lazygit
+  × git-delta        delta
+  ✓ pnpm             pnpm
+  ✓ rustup           rustup
+  ✓ opencode         opencode
+  ✓ ghostty          /Applications/Ghostty.app
+  ✓ cursor           /Applications/Cursor.app
+  × nerd-font        /Library/Fonts/JetBrainsMonoNerdFont-Regular.ttf
+  × rojo             rojo
+
+Dotfiles
+──────────────────────────────────────────────────────────────────
+  × ~/.zshrc block   missing
+  × ~/.config/starship.toml missing
+  × ~/.tmux.conf     missing
+  × ~/.config/nvim   missing
+  × ~/.config/workmux/config.yaml missing
+
+! Missing enabled apps: starship, tmux, neovim, atuin, sesh, superfile, television, workmux, worktrunk, lazygit, git-delta, nerd-font, rojo
+  Run: dotbat install
+
+</pre>
+          <figcaption>Real capture: <code>dotbat doctor</code> checks your environment, core tools, enabled applications, and dotfiles.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" id="profiles" aria-labelledby="profiles-title">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="profiles-title">Profiles</h2>
+          <p>Start small, then add what your day actually uses.</p>
+        </div>
+
+        <ul class="card-grid">
+          <li class="card">
+            <span class="pill">Fast · Low-footprint</span>
+            <h3>Minimal</h3>
+            <p>A fast, low-footprint terminal.</p>
+            <ul class="includes">
+              <li>zsh, Starship, tmux, Neovim</li>
+              <li>zoxide, fzf, ripgrep, fd</li>
+              <li>bat, eza, jq …</li>
+            </ul>
+            <code class="card-code">dotbat install --minimal</code>
+          </li>
+          <li class="card">
+            <span class="pill">Daily development</span>
+            <h3>Standard</h3>
+            <p>Everything in Minimal, plus:</p>
+            <ul class="includes">
+              <li>Atuin</li>
+              <li>Lazygit</li>
+              <li>Git Delta</li>
+              <li>Ghostty, etc.</li>
+            </ul>
+            <code class="card-code">dotbat install --standard</code>
+          </li>
+          <li class="card">
+            <span class="pill">Full ecosystem</span>
+            <h3>Full</h3>
+            <p>Standard, plus:</p>
+            <ul class="includes">
+              <li>Agent multiplexer tools</li>
+              <li>Nushell</li>
+              <li>Go</li>
+              <li>Lua / Luau</li>
+            </ul>
+            <code class="card-code">dotbat install --full</code>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="themes" aria-labelledby="themes-title">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="themes-title">Themes</h2>
+          <p>
+            Three visual presets. List them or switch by name — for example,
+            <code>dotbat theme bat-ice</code>.
+          </p>
+        </div>
+
+        <ul class="card-grid">
+          <li class="card">
+            <h3 class="theme-name">bat-midnight</h3>
+            <code class="card-code">dotbat theme bat-midnight</code>
+          </li>
+          <li class="card">
+            <h3 class="theme-name">bat-ultraviolet</h3>
+            <code class="card-code">dotbat theme bat-ultraviolet</code>
+          </li>
+          <li class="card">
+            <h3 class="theme-name">bat-ice</h3>
+            <code class="card-code">dotbat theme bat-ice</code>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="commands" aria-labelledby="commands-title">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="commands-title">Commands</h2>
+          <p>The everyday <code>dotbat</code> command map.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <caption class="sr-only">dotbat commands and what they do</caption>
+            <thead>
+              <tr>
+                <th scope="col">Command</th>
+                <th scope="col">What it does</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><code>dotbat doctor</code></th>
+                <td>Check your environment</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>dotbat install --standard</code></th>
+                <td>Install or reconcile apps and dotfiles for a profile</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>dotbat theme</code></th>
+                <td>List or switch the visual theme</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>dotbat profile</code></th>
+                <td>List or switch the profile (tier)</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>dotbat apps</code></th>
+                <td>Show application status</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>dotbat backup</code></th>
+                <td>Back up managed files</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>dotbat uninstall</code></th>
+                <td>Remove .Bat-managed files</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>dotbat config --show</code></th>
+                <td>Inspect resolved configuration</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="install" aria-labelledby="install-title">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="install-title">Install .Bat</h2>
+          <p>Preview before you change anything, then install, then check your workstation.</p>
+        </div>
+
+        <ol class="steps">
+          <li class="step">
+            <h3>Preview with a dry run</h3>
+            <p>Add <code>--dry-run</code> to see what the installer would do first.</p>
+            <code class="card-code">curl -fsSL https://raw.githubusercontent.com/ghostfacethegreat/orrery/main/bootstrap.sh | bash -s -- --full --dry-run</code>
+          </li>
+          <li class="step">
+            <h3>Install</h3>
+            <p>Run the same command without <code>--dry-run</code>. Replace <code>--full</code> with <code>--standard</code> or <code>--minimal</code> for a lighter profile.</p>
+            <code class="card-code">curl -fsSL https://raw.githubusercontent.com/ghostfacethegreat/orrery/main/bootstrap.sh | bash -s -- --full</code>
+          </li>
+          <li class="step">
+            <h3>Check your workstation</h3>
+            <p>Run <code>dotbat doctor</code> to check your environment and see what is enabled or missing.</p>
+            <code class="card-code">dotbat doctor</code>
+          </li>
+        </ol>
+
+        <div class="safety">
+          <h3>Safe by design</h3>
+          <ul>
+            <li>Backs up managed files before replacing them</li>
+            <li>Never changes your login shell</li>
+            <li>No <code>sudo</code> for normal installs</li>
+            <li>Dry-run previews before installing</li>
+            <li>Uninstall removes only .Bat-managed files</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <a class="footer-brand" href="#top" aria-label=".Bat home">
+          <img src="assets/bat-mark.svg" alt="" width="32" height="32">
+          <span>.Bat</span>
+        </a>
+        <p class="footer-tagline">Your terminal. Your workflow. Your environment.</p>
+      </div>
+      <nav class="footer-nav" aria-label="Footer">
+        <ul>
+          <li><a href="https://github.com/ghostfacethegreat/orrery">GitHub repository</a></li>
+          <li><a href="https://github.com/ghostfacethegreat/orrery/blob/main/docs/TERMINAL_GUIDE.md">Terminal guide</a></li>
+          <li><a href="https://github.com/ghostfacethegreat/orrery/blob/main/docs/SAFETY.md">Safety</a></li>
+        </ul>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var button = document.querySelector('[data-copy-target]');
+      var status = document.getElementById('copy-status');
+      if (!button || !status) return;
+      button.addEventListener('click', function () {
+        var target = document.getElementById(button.getAttribute('data-copy-target'));
+        if (!target) return;
+        var text = target.textContent.trim();
+        function done(message) { status.textContent = message; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            done('Install command copied.');
+          }, function () {
+            done('Select the command above to copy it manually.');
+          });
+        } else {
+          done('Select the command above to copy it manually.');
+        }
+      });
+    }());
+  </script>
+</body>
+</html>
