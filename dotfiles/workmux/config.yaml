@@ -1,4 +1,4 @@
-# Orrery workmux configuration.
+# .Bat workmux configuration.
 # Uses the locally installed OpenCode as the primary agent.
 agent: opencode
 

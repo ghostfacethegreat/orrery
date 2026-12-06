@@ -8,6 +8,26 @@ All notable changes to .Bat are documented here. This project follows
 
 Nothing yet.
 
+## [1.1.1] — 2026-12-06
+
+### Fixed
+
+- Installing from the release tarball and invoking `dotbat` through
+  `~/.local/bin/dotbat` failed to locate the checkout on macOS
+  (`current_exe` returns the unresolved symlink path), making `doctor`
+  report a baked-in build path and silently disabling the startup
+  banner. Repository discovery now canonicalises the executable path.
+- Starship configs used `$vcs_branch`/`[vcs_branch]`, removed upstream
+  (current Starship errors on every prompt). Now `$git_branch`; also
+  dropped the colliding legacy `vicmd_symbol` alias and the removed
+  `git_branch.max_width` key that current Starship rejects.
+- Atuin config used keys current Atuin rejects (`dialect`, old
+  `exit_mode`/`keymap` string forms, `filter_mode = "global_prefix"`,
+  `preview_height`). Updated/removed so `atuin doctor` loads cleanly;
+  shell selection still happens via `atuin init zsh`.
+- Leftover Orrery naming in tmux/sesh/workmux/Ghostty/Starship comments
+  and the sesh starter session (now `dotbat` → `~/.local/share/dotbat`).
+
 ## [1.1.0] — 2026-12-06
 
 ### Added

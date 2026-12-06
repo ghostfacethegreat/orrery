@@ -12,12 +12,12 @@
                                                    HARDWARE
                                                      CPU     Apple M1
                                                      Memory  3 GiB used / 8 GiB
-                                                     Disk    188 GiB used / 228 GiB (98%)
+                                                     Disk    189 GiB used / 228 GiB (99%)
 
                                                    DEVELOPMENT
                                                      Git     2.56.1
                                                      Rust    1.100.1 (20ddd0171 2026-11-25)
-                                                     Python  3.14.2
+                                                     Python  3.15.2
 
                                                    .BAT
                                                      Profile  standard

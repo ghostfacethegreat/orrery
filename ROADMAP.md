@@ -11,7 +11,7 @@ This roadmap keeps the project small enough to maintain while leaving room to gr
 - [x] Support the current Miyori Node/pnpm/Rust development stack.
 - [x] Refuse destructive bootstrap updates when a checkout is dirty or on another branch.
 - [ ] Run a clean first-install and uninstall on the maintainer's actual Mac (temporary-HOME installs verified; real HOME still pending).
-- [x] Capture fresh terminal screenshots from a real install (see `assets/screenshots/`, captured from the 1.1.0 binary).
+- [x] Capture fresh terminal screenshots from a real install (see `assets/screenshots/`, captured from the 1.1.1 binary).
 - [ ] Publish a tagged release after macOS and Linux CI pass on the release commit (release workflow added; first tag pending).
 
 ## Milestone 2: maintainable personal workstation

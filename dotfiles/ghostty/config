@@ -1,4 +1,4 @@
-# Orrery Ghostty configuration.
+# .Bat Ghostty configuration.
 # Ghostty is optional; macOS Terminal remains the default shell app.
 theme = catppuccin-mocha
 font-family = "JetBrains Mono Nerd Font"

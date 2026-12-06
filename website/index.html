@@ -117,8 +117,7 @@
             <span class="terminal-dots"><span></span><span></span><span></span></span>
             <span>dotbat</span>
           </div>
-          <pre tabindex="0" aria-label="Terminal capture of the dotbat command map">
-.Bat  1.1.0
+          <pre tabindex="0" aria-label="Terminal capture of the dotbat command map">.Bat  1.1.1
   One environment. One installation. Complete control.
 
   dotbat doctor            Check your environment
@@ -130,9 +129,9 @@
   dotbat apps              Show application status
   dotbat projects          List configured projects
   dotbat open &lt;name&gt;       Open a project in your editor
-  dotbat uninstall         Remove .Bat-managed files
-
-</pre>
+  dotbat banner            Procedural startup banner preview
+  dotbat system            Detected system information
+  dotbat uninstall         Remove .Bat-managed files</pre>
           <figcaption>Real capture: running <code>dotbat</code> shows this command map.</figcaption>
         </figure>
 
@@ -141,16 +140,15 @@
             <span class="terminal-dots"><span></span><span></span><span></span></span>
             <span>dotbat doctor</span>
           </div>
-          <pre class="tall" tabindex="0" aria-label="Terminal capture of dotbat doctor">
-.Bat Doctor
+          <pre class="tall" tabindex="0" aria-label="Terminal capture of dotbat doctor">.Bat Doctor
 ──────────────────────────────────────────────────────────────────
-  .Bat           1.1.0
+  .Bat           1.1.1
   macOS          15.0.1
   Arch           aarch64
   Shell          /bin/zsh
-  Repo           /Users/caijohnson/Developer/orrery-rust
-  User config    ~/config/dotbat/dotbat.toml
-  State          missing
+  Repo           ~/Developer/orrery-rust
+  User config    ~/.config/dotbat/dotbat.toml
+  State          ~/.local/state/orrery/state.json
 
 Core tools
 ──────────────────────────────────────────────────────────────────
@@ -158,8 +156,8 @@ Core tools
   ✓ git              git version 2.56.1
   ✓ gh               gh version 2.96.0 (2026-07-02)
 https://github.com/cli/cli/releases/tag/v2.96.0
-  × gh auth          not authenticated
-  ✓ python3          Python 3.14.2
+  ✓ gh auth          authenticated
+  ✓ python3          Python 3.15.2
   ✓ node             
   ✓ zsh              zsh 5.9 (arm64-apple-darwin24.0)
 
@@ -167,9 +165,9 @@ Enabled applications
 ──────────────────────────────────────────────────────────────────
   ✓ git              git
   ✓ gh               gh
-  × starship         starship
-  × tmux             tmux
-  × neovim           nvim
+  ✓ starship         starship
+  ✓ tmux             tmux
+  ✓ neovim           nvim
   ✓ mise             mise
   ✓ zoxide           zoxide
   ✓ fzf              fzf
@@ -183,34 +181,31 @@ Enabled applications
   ✓ uv               uv
   ✓ zsh-autosuggestions zsh-autosuggestions
   ✓ zsh-syntax-highlighting zsh-syntax-highlighting
-  × atuin            atuin
-  × sesh             sesh
-  × superfile        spf
-  × television       tv
-  × workmux          workmux
-  × worktrunk        wt
-  × lazygit          lazygit
-  × git-delta        delta
+  ✓ atuin            atuin
+  ✓ sesh             sesh
+  ✓ superfile        spf
+  ✓ television       tv
+  ✓ workmux          workmux
+  ✓ worktrunk        wt
+  ✓ lazygit          lazygit
+  ✓ git-delta        delta
   ✓ pnpm             pnpm
   ✓ rustup           rustup
   ✓ opencode         opencode
   ✓ ghostty          /Applications/Ghostty.app
   ✓ cursor           /Applications/Cursor.app
-  × nerd-font        /Library/Fonts/JetBrainsMonoNerdFont-Regular.ttf
-  × rojo             rojo
+  ✓ nerd-font        /Library/Fonts/JetBrainsMonoNerdFont-Regular.ttf
+  ✓ rojo             rojo
 
 Dotfiles
 ──────────────────────────────────────────────────────────────────
-  × ~/.zshrc block   missing
-  × ~/.config/starship.toml missing
-  × ~/.tmux.conf     missing
-  × ~/.config/nvim   missing
-  × ~/.config/workmux/config.yaml missing
+  ✓ ~/.zshrc block   present
+  ✓ ~/.config/starship.toml present
+  ✓ ~/.tmux.conf     present
+  ✓ ~/.config/nvim   present
+  ✓ ~/.config/workmux/config.yaml present
 
-! Missing enabled apps: starship, tmux, neovim, atuin, sesh, superfile, television, workmux, worktrunk, lazygit, git-delta, nerd-font, rojo
-  Run: dotbat install
-
-</pre>
+✓ All enabled applications are present</pre>
           <figcaption>Real capture: <code>dotbat doctor</code> checks your environment, core tools, enabled applications, and dotfiles.</figcaption>
         </figure>
         <figure class="terminal">
@@ -232,12 +227,12 @@ Dotfiles
                                                    HARDWARE
                                                      CPU     Apple M1
                                                      Memory  3 GiB used / 8 GiB
-                                                     Disk    188 GiB used / 228 GiB (98%)
+                                                     Disk    189 GiB used / 228 GiB (99%)
 
                                                    DEVELOPMENT
                                                      Git     2.56.1
                                                      Rust    1.100.1 (20ddd0171 2026-11-25)
-                                                     Python  3.14.2
+                                                     Python  3.15.2
 
                                                    .BAT
                                                      Profile  standard

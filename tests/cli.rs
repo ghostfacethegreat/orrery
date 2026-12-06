@@ -40,7 +40,7 @@ fn version_help_and_default() {
     let dir = tempfile::tempdir().unwrap();
     let version = dotbat(dir.path(), &["--version"]);
     assert!(version.status.success());
-    assert!(String::from_utf8_lossy(&version.stdout).contains("1.1.0"));
+    assert!(String::from_utf8_lossy(&version.stdout).contains("1.1.1"));
     let help = dotbat(dir.path(), &["--help"]);
     assert!(help.status.success());
     assert!(String::from_utf8_lossy(&help.stdout).contains("doctor"));

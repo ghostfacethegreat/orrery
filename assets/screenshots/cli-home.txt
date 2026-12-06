@@ -1,5 +1,5 @@
 
-.Bat  1.1.0
+.Bat  1.1.1
   One environment. One installation. Complete control.
 
   dotbat doctor            Check your environment

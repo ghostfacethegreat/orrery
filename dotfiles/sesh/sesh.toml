@@ -1,9 +1,9 @@
-# Orrery sesh configuration. `sesh list` finds projects through zoxide.
+# .Bat sesh configuration. `sesh list` finds projects through zoxide.
 default_startup_script = ""
 
 [[session_config]]
-name = "orrery"
-path = "~/.local/share/orrery"
+name = "dotbat"
+path = "~/.local/share/dotbat"
 
 [session_config.startup]
 cmd = "nvim README.md"

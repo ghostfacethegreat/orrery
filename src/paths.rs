@@ -142,6 +142,11 @@ pub fn repo_root() -> PathBuf {
         return expand(&value);
     }
     if let Ok(exe) = env::current_exe() {
+        // `current_exe` may be the unresolved symlink path
+        // (~/.local/bin/dotbat, which is how the installer links the CLI);
+        // canonicalising first lets find_checkout see the real install
+        // directory regardless of the caller's working directory.
+        let exe = std::fs::canonicalize(&exe).unwrap_or(exe);
         if let Some(found) = find_checkout(&exe) {
             return found;
         }
@@ -262,5 +267,35 @@ mod tests {
         let expanded = expand("~/Projects");
         assert!(expanded.is_absolute());
         assert!(expanded.to_string_lossy().ends_with("/Projects"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn checkout_discovery_follows_symlinked_executable() {
+        // Mirrors the installed layout: ~/.local/bin/dotbat is a symlink
+        // into the install tree; discovery must resolve it (the bug that
+        // made `dotbat doctor` fail with a baked-in build path).
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("share/dotbat");
+        std::fs::create_dir_all(root.join("config")).unwrap();
+        std::fs::write(root.join("config/applications.toml"), "").unwrap();
+        let real_bin = root.join("dotbat");
+        std::fs::write(&real_bin, "binary").unwrap();
+        let link_dir = dir.path().join("bin");
+        std::fs::create_dir_all(&link_dir).unwrap();
+        let link = link_dir.join("dotbat");
+        std::os::unix::fs::symlink(&real_bin, &link).unwrap();
+
+        let resolved = std::fs::canonicalize(&link).unwrap();
+        let found = find_checkout(&resolved).expect("checkout via symlink");
+        assert_eq!(
+            std::fs::canonicalize(&found).unwrap(),
+            std::fs::canonicalize(&root).unwrap()
+        );
+        // The unresolved symlink path alone must not be trusted.
+        assert_ne!(
+            find_checkout(&link),
+            Some(std::fs::canonicalize(&root).unwrap())
+        );
     }
 }

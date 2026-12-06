@@ -509,4 +509,4 @@ tiers = []
 category = "Desktop"
 description = "Open-source menu bar manager. Distributed outside Homebrew."
 url = "https://github.com/leonardovida/icey"
-note = "Icey is not available as a Homebrew cask. Orrery detects it; install updates from the app."
+note = "Icey is not available as a Homebrew cask. .Bat detects it; install updates from the app."

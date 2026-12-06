@@ -25,7 +25,7 @@ class Dotbat < Formula
   end
 
   test do
-    assert_match "dotbat 1.1.0", shell_output("#{bin}/dotbat --version")
+    assert_match "dotbat 1.1.1", shell_output("#{bin}/dotbat --version")
     assert_match "dotbat doctor", shell_output("#{bin}/dotbat")
   end
 end

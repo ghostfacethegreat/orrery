@@ -1,11 +1,15 @@
-# Orrery Atuin config. Sync is opt-in from the user's own account.
-dialect = "zsh"
+# .Bat Atuin config. Sync is opt-in from the user's own account.
+# (No `dialect` key: current atuin rejects it; the shell is selected
+# by `atuin init zsh` in dotfiles/zsh/dotbat.zsh.)
 auto_sync = false
 update_check = false
 search_mode = "fuzzy"
-filter_mode = "global_prefix"
-exit_mode = "return"
+filter_mode = "global"
+# exit_mode removed: current atuin renamed the values ("return" is
+# rejected); the default applies.
 show_preview = true
-preview_height = 8
+max_preview_height = 8
 history_format = "{time} {duration} {command}"
-keymap = "emacs"
+# keymap removed: current atuin expects a KeymapConfig table
+# instead of the old "emacs"/"vim" strings; defaults apply
+# (the zsh integration binds Ctrl-R itself).

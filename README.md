@@ -44,7 +44,7 @@ It is inspired by the terminal workflow demonstrated in [this setup walkthrough]
 
 ## Screenshots
 
-Captured from the real `dotbat` 1.1.0 binary (no mockups):
+Captured from the real `dotbat` 1.1.1 binary (no mockups):
 
 <p align="center">
   <img src="assets/screenshots/cli-home.svg" alt=".Bat command map" width="640">

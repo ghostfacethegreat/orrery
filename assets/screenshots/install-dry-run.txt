@@ -1,8 +1,8 @@
 
-  .Bat 1.1.0
+  .Bat 1.1.1
   One environment. One installation. Complete control.
 ──────────────────────────────────────────────────────────────────
-· Tier: minimal
+· Tier: standard
 · Root: ~/Developer/orrery-rust
 ! Dry run: no files, symlinks, or packages will be changed
 
@@ -13,9 +13,9 @@
 ◆ Applications
 ✓ git: present
 ✓ gh: present
-· starship: will install via formula
-· tmux: will install via formula
-· neovim: will install via formula
+✓ starship: present
+✓ tmux: present
+✓ neovim: present
 ✓ mise: present
 ✓ zoxide: present
 ✓ fzf: present
@@ -29,12 +29,21 @@
 ✓ uv: present
 ✓ zsh-autosuggestions: present
 ✓ zsh-syntax-highlighting: present
+✓ atuin: present
+✓ sesh: present
+✓ superfile: present
+✓ television: present
+✓ workmux: present
+✓ worktrunk: present
+✓ lazygit: present
+✓ git-delta: present
+✓ pnpm: present
+✓ rustup: present
 ✓ opencode: present
-◆ Installing Homebrew formulae
-  $ /opt/homebrew/bin/brew install --formula starship tmux neovim
-✓ starship
-✓ tmux
-✓ neovim
+✓ ghostty: present
+✓ cursor: present
+✓ nerd-font: present
+✓ rojo: present
 
 ◆ Dotfiles
 · .config/starship.toml: would link
@@ -46,17 +55,17 @@
 · ~/.config/nvim: would link
 
 ◆ Shell integration
-✓ ~/.zshrc: .Bat block appended
+✓ ~/.zshrc: .Bat block updated
 
 ◆ tmux plugins
-· Would clone TPM to ~/.tmux/plugins/tpm
+✓ TPM: present
 · Inside tmux, press prefix + I to install plugins
 
 ◆ CLI
 · ~/.local/bin/dotbat: would link
 
 ◆ User config
-· Would create ~/.config/dotbat/dotbat.toml
+✓ ~/.config/dotbat/dotbat.toml: preserved
 
 ──────────────────────────────────────────────────────────────────
 ✓ Dry run complete
