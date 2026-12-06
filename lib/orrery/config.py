@@ -178,18 +178,24 @@ def user_config_path() -> str:
     if override:
         return expand(override)
     base = config_home()
+    # Prefer an existing config file in either location (see state.py).
+    for candidate in (
+        os.path.join(base, "dotbat", "dotbat.toml"),
+        os.path.join(base, "orrery", "orrery.toml"),
+        os.path.join(base, "dotbat", "orrery.toml"),
+        os.path.join(base, "orrery", "dotbat.toml"),
+    ):
+        if os.path.exists(candidate):
+            return candidate
     legacy_dir = os.path.join(base, "orrery")
     modern_dir = os.path.join(base, "dotbat")
     config_dir = (
         legacy_dir
-        if os.path.isdir(legacy_dir) and not os.path.isdir(modern_dir)
+        if os.path.exists(os.path.join(legacy_dir, "orrery.toml"))
+        and not os.path.exists(os.path.join(modern_dir, "dotbat.toml"))
         else modern_dir
     )
-    modern = os.path.join(config_dir, "dotbat.toml")
-    legacy = os.path.join(config_dir, "orrery.toml")
-    if not os.path.exists(modern) and os.path.exists(legacy):
-        return legacy
-    return modern
+    return os.path.join(config_dir, "dotbat.toml")
 
 
 def profile_path(name: str, root: Optional[str] = None) -> str:

@@ -62,12 +62,16 @@ class Installer:
         self._banner()
         self._preflight()
         self._install_apps()
-        self._link_dotfiles()
-        self._setup_shell()
-        self._install_tmux_plugins()
-        self._link_cli()
-        self._ensure_user_config()
-        backup_dir = self.session.finish()
+        # Always finish the backup session so files captured before a
+        # failure still get a manifest and stay restorable.
+        try:
+            self._link_dotfiles()
+            self._setup_shell()
+            self._install_tmux_plugins()
+            self._link_cli()
+            self._ensure_user_config()
+        finally:
+            backup_dir = self.session.finish()
         self._write_state(backup_dir)
         self._summary(backup_dir)
         return 0
@@ -287,14 +291,26 @@ class Installer:
 
     def _link_cli(self) -> None:
         step("CLI")
-        # Prefer a Rust release build in this checkout; fall back to the
+
+        def _is_python_launcher(path: str) -> bool:
+            try:
+                with open(path, "rb") as handle:
+                    head = handle.read(128)
+            except OSError:
+                return False
+            return head.startswith(b"#!") and b"python" in head
+
+        # Prefer a native binary shipped in this checkout (release
+        # tarball root, then a Cargo release build); fall back to the
         # Python launcher (`bin/dotbat`) in a plain source checkout.
+        tarball = os.path.join(self.paths.repo, "dotbat")
         release = os.path.join(self.paths.repo, "target", "release", "dotbat")
-        bin_source = (
-            release
-            if os.path.isfile(release)
-            else os.path.join(self.paths.repo, "bin", "dotbat")
-        )
+        if os.path.isfile(tarball) and not _is_python_launcher(tarball):
+            bin_source = tarball
+        elif os.path.isfile(release):
+            bin_source = release
+        else:
+            bin_source = os.path.join(self.paths.repo, "bin", "dotbat")
         bin_target = os.path.join(self.paths.bin_dir, "dotbat")
         ensure_dir(self.paths.bin_dir)
         result = link_path(bin_source, bin_target, self.session, dry_run=self.dry_run)

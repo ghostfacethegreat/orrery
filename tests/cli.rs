@@ -403,6 +403,124 @@ fn backup_then_uninstall_round_trip() {
 }
 
 #[test]
+fn legacy_config_wins_even_when_dotbat_dir_exists() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+    // An (empty) dotbat directory must not shadow a real legacy config.
+    std::fs::create_dir_all(home.join("config/dotbat")).unwrap();
+    let legacy_dir = home.join("config/orrery");
+    std::fs::create_dir_all(&legacy_dir).unwrap();
+    std::fs::write(
+        legacy_dir.join("orrery.toml"),
+        disabled_apps_config("minimal"),
+    )
+    .unwrap();
+    let path = dotbat(home, &["config", "--path"]);
+    assert_eq!(
+        String::from_utf8_lossy(&path.stdout).trim(),
+        legacy_dir.join("orrery.toml").display().to_string()
+    );
+}
+
+#[test]
+fn theme_switch_leaves_regular_starship_file_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+    install_disabled(home);
+    // Replace the managed link with a regular user file.
+    let starship = home.join(".config/starship.toml");
+    std::fs::remove_file(&starship).unwrap();
+    std::fs::write(&starship, "mine = true\n").unwrap();
+    let switched = dotbat(home, &["theme", "bat-ice"]);
+    assert!(switched.status.success());
+    // Config changed, but the user's regular file is untouched.
+    assert_eq!(std::fs::read_to_string(&starship).unwrap(), "mine = true\n");
+    let shown = dotbat(home, &["config", "--show"]);
+    let data: serde_json::Value = serde_json::from_slice(&shown.stdout).unwrap();
+    assert_eq!(data["theme"], "bat-ice");
+}
+
+#[test]
+fn uninstall_removes_dangling_legacy_cli_link() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+    install_disabled(home);
+    // Legacy ~/.local/bin/orrery pointed at the removed bin/orrery launcher.
+    let legacy_link = home.join("bin/orrery");
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("bin/orrery"),
+        &legacy_link,
+    )
+    .unwrap();
+    assert!(std::fs::symlink_metadata(&legacy_link).is_ok());
+    let gone = dotbat(home, &["uninstall"]);
+    assert!(gone.status.success());
+    assert!(std::fs::symlink_metadata(&legacy_link).is_err());
+}
+
+#[test]
+fn packaged_tarball_layout_links_the_native_binary() {
+    // Simulate the release tarball: binary at the package root next to
+    // config/ and dotfiles/, no target/ directory.
+    let stage = tempfile::tempdir().unwrap();
+    let root = stage.path();
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    for dir_name in ["config", "dotfiles"] {
+        let src = manifest.join(dir_name);
+        let dst = root.join(dir_name);
+        std::fs::create_dir_all(&dst).unwrap();
+        fn copy_dir(src: &Path, dst: &Path) {
+            for entry in std::fs::read_dir(src).unwrap() {
+                let entry = entry.unwrap();
+                let target = dst.join(entry.file_name());
+                if entry.file_type().unwrap().is_dir() {
+                    std::fs::create_dir_all(&target).unwrap();
+                    copy_dir(&entry.path(), &target);
+                } else {
+                    std::fs::copy(entry.path(), &target).unwrap();
+                }
+            }
+        }
+        copy_dir(&src, &dst);
+    }
+    let packaged = root.join("dotbat");
+    std::fs::copy(env!("CARGO_BIN_EXE_dotbat"), &packaged).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&packaged, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    let home_dir = tempfile::tempdir().unwrap();
+    let home = home_dir.path();
+    let config_dir = home.join("config/dotbat");
+    std::fs::create_dir_all(&config_dir).unwrap();
+    std::fs::write(
+        config_dir.join("dotbat.toml"),
+        disabled_apps_config("minimal"),
+    )
+    .unwrap();
+    let output = Command::new(&packaged)
+        .args(["install", "--minimal"])
+        .env("HOME", home)
+        .env("XDG_CONFIG_HOME", home.join("config"))
+        .env("XDG_STATE_HOME", home.join("state"))
+        .env("DOTBAT_BIN_DIR", home.join("bin"))
+        .env("DOTBAT_ROOT", root)
+        .env("NO_COLOR", "1")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let linked = std::fs::canonicalize(home.join("bin/dotbat")).unwrap();
+    assert_eq!(linked, std::fs::canonicalize(&packaged).unwrap());
+}
+
+#[test]
 fn legacy_config_and_block_are_honoured() {
     let dir = tempfile::tempdir().unwrap();
     let home = dir.path();
@@ -414,7 +532,7 @@ fn legacy_config_and_block_are_honoured() {
         disabled_apps_config("minimal"),
     )
     .unwrap();
-    std::fs::create_dir_all(home.join("state/orrery")).unwrap();
+    std::fs::create_dir_all(home.join("state/orrery/backups")).unwrap();
     std::fs::write(
         home.join(".zshrc"),
         "export USER_LINE=1\n# >>> orrery initialize >>>\nold managed content\n# <<< orrery initialize <<<\n",

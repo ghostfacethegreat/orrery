@@ -25,13 +25,19 @@ impl Paths {
         let repo = repo_root();
 
         let config_base = env_path("XDG_CONFIG_HOME", home.join(".config"));
-        // New installations live under `dotbat`. An existing `orrery` config
-        // directory keeps winning so upgrades never strand user settings.
+        // New installations live under `dotbat`. Detection is based on the
+        // user config *file*, not directory existence: if a legacy
+        // `orrery.toml` exists and no `dotbat.toml` does, the legacy
+        // location keeps winning so upgrades (and users who happen to have
+        // created an empty `dotbat` directory) never lose settings.
+        let dotbat_config_dir = config_base.join("dotbat");
         let legacy_config_dir = config_base.join("orrery");
-        let config_dir = if legacy_config_dir.is_dir() && !config_base.join("dotbat").is_dir() {
-            legacy_config_dir
+        let config_dir = if dotbat_config_dir.join("dotbat.toml").exists()
+            || !legacy_config_dir.join("orrery.toml").exists()
+        {
+            dotbat_config_dir
         } else {
-            config_base.join("dotbat")
+            legacy_config_dir
         };
 
         let state_dir = if let Some(value) =
@@ -39,19 +45,9 @@ impl Paths {
         {
             expand(&value)
         } else if let Some(value) = env_value("XDG_STATE_HOME") {
-            let base = expand(&value);
-            if base.join("orrery").is_dir() && !base.join("dotbat").is_dir() {
-                base.join("orrery")
-            } else {
-                base.join("dotbat")
-            }
+            pick_state_dir(&expand(&value))
         } else {
-            let base = home.join(".local/state");
-            if base.join("orrery").is_dir() && !base.join("dotbat").is_dir() {
-                base.join("orrery")
-            } else {
-                base.join("dotbat")
-            }
+            pick_state_dir(&home.join(".local/state"))
         };
 
         let bin_dir = env_value("DOTBAT_BIN_DIR")
@@ -92,20 +88,46 @@ impl Paths {
         if let Some(value) = env_value("DOTBAT_CONFIG").or_else(|| env_value("ORRERY_CONFIG")) {
             return expand(&value);
         }
-        // Prefer the .Bat file name; keep reading a legacy `orrery.toml`
-        // in the same directory so existing user configs are honoured.
-        let modern = self.config_dir.join("dotbat.toml");
-        let legacy = self.config_dir.join("orrery.toml");
-        if !modern.exists() && legacy.exists() {
-            legacy
-        } else {
-            modern
+        // Prefer the .Bat file name wherever a config already exists;
+        // keep reading legacy `orrery.toml` files (in either directory)
+        // so existing user configs are honoured. Only when nothing exists
+        // yet do we point at the new location.
+        let config_base = self
+            .config_dir
+            .parent()
+            .unwrap_or(&self.config_dir)
+            .to_path_buf();
+        let candidates = [
+            config_base.join("dotbat").join("dotbat.toml"),
+            config_base.join("orrery").join("orrery.toml"),
+            config_base.join("dotbat").join("orrery.toml"),
+            config_base.join("orrery").join("dotbat.toml"),
+        ];
+        for candidate in &candidates {
+            if candidate.exists() {
+                return candidate.clone();
+            }
         }
+        self.config_dir.join("dotbat.toml")
     }
 
     pub fn log_file(&self, name: &str) -> PathBuf {
         self.logs_dir
             .join(format!("{name}-{}.log", timestamp_compact()))
+    }
+}
+
+/// Choose the state directory under `base`: the .Bat directory normally,
+/// but a legacy `orrery` tree that already holds state (state.json or
+/// backups) keeps winning so existing backups stay visible.
+fn pick_state_dir(base: &Path) -> PathBuf {
+    let modern = base.join("dotbat");
+    let legacy = base.join("orrery");
+    let has_state = |dir: &Path| dir.join("state.json").exists() || dir.join("backups").is_dir();
+    if has_state(&modern) || !has_state(&legacy) {
+        modern
+    } else {
+        legacy
     }
 }
 

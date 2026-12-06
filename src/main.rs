@@ -248,12 +248,42 @@ fn update(dry_run: bool) -> Result<u8, Box<dyn std::error::Error>> {
             return Err("git pull failed".into());
         }
         ui::ok(&style, "Repository updated");
+        // Rebuild the native binary from the updated sources and hand off
+        // to it, so reconcile/link steps never run (or re-link) a stale
+        // binary. Falls back to running in-process if Cargo or the build
+        // is unavailable.
+        if which_cargo() {
+            let build = Command::new("cargo")
+                .args(["build", "--release", "--quiet"])
+                .current_dir(&paths.repo)
+                .status();
+            if matches!(build, Ok(status) if status.success()) {
+                let fresh = paths.repo.join("target/release/dotbat");
+                let current = std::env::current_exe().unwrap_or_default();
+                if fresh.is_file()
+                    && fs::canonicalize(&fresh).ok() != fs::canonicalize(&current).ok()
+                {
+                    let status = Command::new(&fresh).arg("install").status()?;
+                    return Ok(if status.success() { 0 } else { 1 });
+                }
+            } else {
+                ui::warn(
+                    &style,
+                    "Rust rebuild after update failed; reconciling with the running binary",
+                );
+            }
+        }
     }
     install::install(InstallOptions {
         dry_run,
         ..Default::default()
     })?;
     Ok(0)
+}
+
+fn which_cargo() -> bool {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    std::env::split_paths(&path).any(|dir| dir.join("cargo").is_file())
 }
 
 fn config_command(
@@ -565,12 +595,25 @@ fn repoint_starship_theme(paths: &Paths, theme: &str, style: &Style) {
         return;
     }
     let mut session = backup::BackupSession::new(paths, "theme", false);
-    match backup::link_path(&themed, &destination, &mut session, false) {
+    // Always finish the session so anything captured before a failure
+    // still gets a manifest and stays restorable.
+    let result = backup::link_path(&themed, &destination, &mut session, false);
+    let finished = session.finish();
+    match result {
         Ok(_) => {
-            let _ = session.finish();
-            ui::ok(style, &format!("Prompt theme applied: {theme}"));
+            if let Err(error) = finished {
+                ui::warn(
+                    style,
+                    &format!("Theme applied, but recording the backup failed: {error}"),
+                );
+            } else {
+                ui::ok(style, &format!("Prompt theme applied: {theme}"));
+            }
         }
-        Err(error) => ui::warn(style, &format!("Could not repoint prompt config: {error}")),
+        Err(error) => {
+            let _ = finished;
+            ui::warn(style, &format!("Could not repoint prompt config: {error}"));
+        }
     }
 }
 

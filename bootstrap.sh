@@ -18,7 +18,11 @@ need_cmd() { command -v "$1" >/dev/null 2>&1 || { err "missing required command:
 
 need_cmd git
 # python3 is only required for the fallback CLI; install.sh prefers the
-# native Rust build when Cargo is available.
+# native Rust build when Cargo is available. Fail early if neither exists.
+if ! command -v cargo >/dev/null 2>&1 && ! command -v python3 >/dev/null 2>&1; then
+  err "neither cargo (Rust) nor python3 was found; .Bat needs one of them to install"
+  exit 1
+fi
 
 if [ -e "$INSTALL_DIR" ]; then
   if ! git -C "$INSTALL_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then

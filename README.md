@@ -188,6 +188,10 @@ dotbat theme              # list themes
 dotbat theme bat-ice      # switch (updates config + managed prompt link)
 ```
 
+If `~/.config/starship.toml` is not a .Bat-managed link, `dotbat theme`
+updates the configuration and warns instead of touching your file — run
+`dotbat install` to link the themed prompt config.
+
 or edit the TOML directly:
 
 ```toml

@@ -344,6 +344,37 @@ fn load_file(path: &Path) -> Result<toml::Value, ConfigError> {
 /// Set one string key inside one `[section]` in a TOML document, preserving
 /// comments and unrelated lines. Missing sections/keys are appended.
 /// The value is written as a quoted TOML string.
+/// Section name from a TOML header line, tolerating leading whitespace and
+/// trailing comments: `[appearance] # mine` -> `appearance`.
+fn toml_header_name(line: &str) -> Option<String> {
+    let trimmed = line.trim();
+    let rest = trimmed.strip_prefix('[')?;
+    let end = rest.find(']')?;
+    Some(rest[..end].trim().to_string())
+}
+
+/// Trailing comment of a `key = value # comment` line (the `#` must sit
+/// outside any quoted string), returned with its preceding whitespace.
+fn toml_trailing_comment(line: &str) -> String {
+    let mut in_str = false;
+    let mut escaped = false;
+    for (index, ch) in line.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        match ch {
+            '\\' if in_str => escaped = true,
+            '"' => in_str = !in_str,
+            '#' if !in_str => {
+                return format!(" {}", line[index..].trim_end());
+            }
+            _ => {}
+        }
+    }
+    String::new()
+}
+
 pub fn set_toml_string(text: &str, section: &str, key: &str, value: &str) -> String {
     let escaped = value.replace('\\', "\\\\").replace('"', "\\\"");
     let replacement = format!("{key} = \"{escaped}\"");
@@ -353,11 +384,11 @@ pub fn set_toml_string(text: &str, section: &str, key: &str, value: &str) -> Str
     let mut section_end: Option<usize> = None;
     for (index, line) in lines.iter().enumerate() {
         let trimmed = line.trim();
-        if trimmed.starts_with('[') && trimmed.ends_with(']') {
+        if let Some(name) = toml_header_name(line) {
             if current_section.as_deref() == Some(section) && section_end.is_none() {
                 section_end = Some(index);
             }
-            current_section = Some(trimmed.trim_matches(|c| c == '[' || c == ']').to_string());
+            current_section = Some(name);
             continue;
         }
         if current_section.as_deref() == Some(section) {
@@ -365,7 +396,8 @@ pub fn set_toml_string(text: &str, section: &str, key: &str, value: &str) -> Str
             if let Some(first) = parts.next() {
                 if first.trim() == key && !trimmed.starts_with('#') {
                     let indent: String = line.chars().take_while(|c| c.is_whitespace()).collect();
-                    lines[index] = format!("{indent}{replacement}");
+                    let comment = toml_trailing_comment(line);
+                    lines[index] = format!("{indent}{replacement}{comment}");
                     return lines.join("\n") + "\n";
                 }
             }
@@ -784,6 +816,27 @@ mod tests {
         assert!(new_section.contains("[editor]\nagent = \"pi\""));
         let parsed: toml::Value = toml::from_str(&new_section).unwrap();
         assert_eq!(parsed["editor"]["agent"].as_str(), Some("pi"));
+    }
+
+    #[test]
+    fn set_toml_string_handles_commented_headers_and_keeps_line_comments() {
+        let text = "[appearance] # my theme choices\ntheme = \"bat-midnight\" # picked in June\nwelcome = true\n";
+        let updated = set_toml_string(text, "appearance", "theme", "bat-ice");
+        // No duplicate [appearance] section is created…
+        assert_eq!(updated.matches("[appearance]").count(), 1, "{updated}");
+        // …the key is replaced in place, keeping its trailing comment.
+        assert!(
+            updated.contains("theme = \"bat-ice\" # picked in June"),
+            "{updated}"
+        );
+        assert!(updated.contains("# my theme choices"), "{updated}");
+        let parsed: toml::Value = toml::from_str(&updated).unwrap();
+        assert_eq!(parsed["appearance"]["theme"].as_str(), Some("bat-ice"));
+        // A new key lands inside the existing (commented) section.
+        let extended = set_toml_string(&updated, "appearance", "banner", "true");
+        let parsed: toml::Value = toml::from_str(&extended).unwrap();
+        assert_eq!(parsed["appearance"]["banner"].as_str(), Some("true"));
+        assert_eq!(extended.matches("[appearance]").count(), 1, "{extended}");
     }
 
     #[test]

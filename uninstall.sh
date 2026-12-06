@@ -2,8 +2,9 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-export DOTBAT_ROOT="${DOTBAT_ROOT:-$SCRIPT_DIR}"
-export ORRERY_ROOT="${ORRERY_ROOT:-$SCRIPT_DIR}"
+ROOT="${DOTBAT_ROOT:-${ORRERY_ROOT:-$SCRIPT_DIR}}"
+export DOTBAT_ROOT="$ROOT"
+export ORRERY_ROOT="$ROOT"
 
 # Prefer the native Rust uninstaller when a release build is available.
 if [ -x "$SCRIPT_DIR/target/release/dotbat" ]; then
@@ -28,8 +29,10 @@ EOF
   esac
 done
 
-DOTBAT_ROOT="$SCRIPT_DIR" DRY_RUN="$DRY_RUN" python3 - <<'PY'
+DOTBAT_ROOT="$ROOT" DRY_RUN="$DRY_RUN" python3 - <<'PY'
 import os
+import shutil
+import time
 
 dry_run = os.environ["DRY_RUN"] == "1"
 root = os.environ["DOTBAT_ROOT"]
@@ -54,7 +57,18 @@ for block_start, block_end in (
         if dry_run:
             print("would remove managed block from ~/.zshrc")
         else:
-            open(zshrc, "w", encoding="utf-8").write(updated)
+            # Back up ~/.zshrc before truncating it, then write atomically.
+            stamp = time.strftime("%Y%m%d-%H%M%S")
+            backup_dir = os.path.join(
+                home, ".local", "state", "dotbat", "backups", "uninstall-sh-" + stamp
+            )
+            os.makedirs(backup_dir, exist_ok=True)
+            shutil.copy2(zshrc, os.path.join(backup_dir, ".zshrc"))
+            tmp = zshrc + ".dotbat-tmp-uninstall"
+            with open(tmp, "w", encoding="utf-8") as handle:
+                handle.write(updated)
+            os.replace(tmp, zshrc)
+            print(f"backed up ~/.zshrc to {backup_dir}/.zshrc")
             print("removed managed block from ~/.zshrc")
 targets = [
     os.path.join(home, ".local/bin/dotbat"),

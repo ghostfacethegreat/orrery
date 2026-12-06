@@ -261,6 +261,31 @@ def managed_block(text: str, path: str) -> str:
     )
 
 
+def _escape_for_double_quotes(value: str) -> str:
+    # Backslash, double quote, dollar and backtick would otherwise enable
+    # command substitution at shell startup for crafted paths.
+    out = []
+    for ch in value:
+        if ch in '\\"$`':
+            out.append("\\")
+        out.append(ch)
+    return "".join(out)
+
+
+def _strip_all_blocks(text: str) -> str:
+    result = text
+    while True:
+        stripped = result
+        for start, end in (_block_markers(), _legacy_block_markers()):
+            if start in stripped and end in stripped:
+                before, rest = stripped.split(start, 1)
+                _, after = rest.split(end, 1)
+                stripped = before + after
+        if stripped == result:
+            return result
+        result = stripped
+
+
 def apply_shell_block(
     shell_file: str,
     source_file: str,
@@ -268,8 +293,9 @@ def apply_shell_block(
     dry_run: bool = False,
 ) -> str:
     """Append or refresh the managed block in ~/.zshrc."""
+    escaped = _escape_for_double_quotes(source_file)
     block = managed_block(
-        '[ -f "{0}" ] && source "{0}"'.format(source_file.replace('"', '\\"')),
+        '[ -f "{0}" ] && source "{0}"'.format(escaped),
         shell_file,
     )
     existing = ""
@@ -287,6 +313,8 @@ def apply_shell_block(
         start, end = found
         before, rest = existing.split(start, 1)
         _, after = rest.split(end, 1)
+        # Any additional block of either generation is removed.
+        after = _strip_all_blocks(after)
         updated = before + block + after.lstrip("\n")
         if updated == existing:
             return "unchanged"
@@ -314,24 +342,33 @@ def remove_shell_block(shell_file: str, dry_run: bool = False, session: Optional
         return False
     with open(shell_file, "r", encoding="utf-8", errors="replace") as handle:
         text = handle.read()
-    found = None
-    for start, end in (_block_markers(), _legacy_block_markers()):
-        if start in text and end in text:
-            found = (start, end)
-            break
-    if found is None:
+
+    def _find(value: str):
+        for start, end in (_block_markers(), _legacy_block_markers()):
+            if start in value and end in value:
+                return start, end
+        return None
+
+    if _find(text) is None:
         return False
-    start, end = found
-    before, rest = text.split(start, 1)
-    _, after = rest.split(end, 1)
-    updated = before.rstrip("\n")
-    if after.strip("\n"):
-        updated = (updated + "\n\n" if updated else "") + after.lstrip("\n")
-    else:
-        updated = updated + "\n" if updated else ""
-    if not dry_run:
-        if session:
-            session.capture(shell_file, copy=True)
-        with open(shell_file, "w", encoding="utf-8") as handle:
-            handle.write(updated)
+    if dry_run:
+        return True
+    # Remove blocks of both generations; capture one copy of the original.
+    if session:
+        session.capture(shell_file, copy=True)
+    updated = text
+    while True:
+        found = _find(updated)
+        if found is None:
+            break
+        start, end = found
+        before, rest = updated.split(start, 1)
+        _, after = rest.split(end, 1)
+        trimmed = before.rstrip("\n")
+        if after.strip("\n"):
+            updated = (trimmed + "\n\n" if trimmed else "") + after.lstrip("\n")
+        else:
+            updated = trimmed + "\n" if trimmed else ""
+    with open(shell_file, "w", encoding="utf-8") as handle:
+        handle.write(updated)
     return True

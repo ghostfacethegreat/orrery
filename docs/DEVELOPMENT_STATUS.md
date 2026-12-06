@@ -28,7 +28,7 @@ Last updated: 2026-12-06
 
 The Python implementation is not removed until the Rust binary passes:
 
-1. Fixture parity for every profile and documented command. ✅ (config resolution; Python lacks the newer `theme`/`profile`/`backup`/`uninstall` commands)
+1. Fixture parity for profile/config resolution (tier/theme/nvim profile). ✅ Command-level parity is partial: the Python fallback lacks `theme`, `profile`, `backup` and `uninstall`.
 2. Real install, backup and restore checks on macOS. ✅ in temporary HOMEs; ⏳ on the maintainer's real HOME
 3. CI on macOS and Ubuntu. ✅ configured; results only count once pushed
 4. Release artifacts with checksums and a verified rollback path. Workflow added; ⏳ first tagged release

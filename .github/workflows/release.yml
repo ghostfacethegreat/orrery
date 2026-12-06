@@ -38,7 +38,7 @@ jobs:
           mkdir "$stage"
           cp "target/${{ matrix.target }}/release/dotbat" "$stage/dotbat"
           cp -R assets bin config dotfiles lib scripts templates "$stage/"
-          cp README.md LICENSE "$stage/"
+          cp README.md LICENSE install.sh bootstrap.sh "$stage/"
           tar -czf "$stage.tar.gz" "$stage"
           python3 - "$stage.tar.gz" <<'PY'
           import hashlib, pathlib, sys
@@ -46,6 +46,13 @@ jobs:
           digest = hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest()
           pathlib.Path(name + ".sha256").write_text(f"{digest}  {name}\n")
           PY
+      - name: Smoke-test the packaged layout
+        run: |
+          stage="dotbat-${GITHUB_REF_NAME}-${{ matrix.artifact }}"
+          mkdir smoke-home
+          HOME="$PWD/smoke-home" DOTBAT_ROOT="$PWD/$stage" "$stage/dotbat" --version
+          HOME="$PWD/smoke-home" DOTBAT_ROOT="$PWD/$stage" "$stage/dotbat" config --validate
+          HOME="$PWD/smoke-home" DOTBAT_ROOT="$PWD/$stage" XDG_CONFIG_HOME="$PWD/smoke-home/config" XDG_STATE_HOME="$PWD/smoke-home/state" "$stage/dotbat" install --minimal --dry-run >/dev/null
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}

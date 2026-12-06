@@ -77,12 +77,18 @@ impl Installer {
         self.banner();
         self.preflight();
         self.install_apps();
-        self.link_dotfiles()?;
-        self.setup_shell()?;
-        self.install_tmux_plugins();
-        self.link_cli()?;
-        self.ensure_user_config()?;
+        // Always finish the backup session so files captured before a
+        // failure still get a manifest and stay restorable.
+        let steps = (|| -> Result<(), Box<dyn std::error::Error>> {
+            self.link_dotfiles()?;
+            self.setup_shell()?;
+            self.install_tmux_plugins();
+            self.link_cli()?;
+            self.ensure_user_config()?;
+            Ok(())
+        })();
         let backup_dir = self.session.finish()?;
+        steps?;
         self.write_state(backup_dir.as_deref())?;
         self.summary(backup_dir.as_deref());
         Ok(())
@@ -532,22 +538,48 @@ fn defaults_template(repo: &Path) -> PathBuf {
     }
 }
 
-/// Pick the executable `~/.local/bin/dotbat` should point at: a release
-/// build in this checkout first, then the currently running release
-/// binary, otherwise the Python launcher (`bin/dotbat`) that works in a
-/// plain source checkout without a Rust build.
+/// True when `path` looks like the Python launcher script rather than a
+/// compiled binary (shebang line mentioning python).
+fn is_python_launcher(path: &Path) -> bool {
+    let Ok(mut file) = fs::File::open(path) else {
+        return false;
+    };
+    use std::io::Read;
+    let mut buf = [0u8; 128];
+    let Ok(n) = file.read(&mut buf) else {
+        return false;
+    };
+    let head = &buf[..n];
+    head.starts_with(b"#!") && head.windows(6).any(|w| w == b"python")
+}
+
+/// Pick the executable `~/.local/bin/dotbat` should point at.
+///
+/// Order: (1) the currently running native binary when it lives inside
+/// this checkout — this covers release tarballs (`<root>/dotbat`), source
+/// builds (`target/release/dotbat`) and the Homebrew prefix
+/// (`<root>/bin/dotbat`) alike; debug builds under `target/debug` are
+/// skipped. (2) `target/release/dotbat` in the checkout. (3) the Python
+/// launcher (`bin/dotbat`) for plain source checkouts without a build.
 fn cli_source(root: &Path, current_exe: &Path) -> PathBuf {
+    let root_abs = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+    let exe_abs = fs::canonicalize(current_exe).unwrap_or_else(|_| current_exe.to_path_buf());
+    let in_debug = exe_abs.starts_with(root_abs.join("target").join("debug"));
+    if exe_abs.starts_with(&root_abs)
+        && !in_debug
+        && exe_abs.is_file()
+        && !is_python_launcher(&exe_abs)
+    {
+        return exe_abs;
+    }
     let release = root.join("target/release/dotbat");
     if release.is_file() {
         return release;
     }
-    let in_release_dir = current_exe
-        .parent()
-        .and_then(|parent| parent.file_name())
-        .map(|name| name == "release")
-        .unwrap_or(false);
-    if in_release_dir && current_exe.is_file() {
-        return current_exe.to_path_buf();
+    // Release tarballs ship the binary at the package root.
+    let packaged = root.join("dotbat");
+    if packaged.is_file() && !is_python_launcher(&packaged) {
+        return packaged;
     }
     root.join("bin/dotbat")
 }
@@ -572,11 +604,19 @@ pub fn uninstall(paths: &Paths, dry_run: bool) -> Result<Vec<String>, Box<dyn st
     let mut actions = Vec::new();
     let mut session = BackupSession::new(paths, "uninstall", dry_run);
     for destination in managed_destinations(paths) {
-        let removed = match backup::unlink_owned(&destination, &paths.repo, dry_run) {
-            Ok(removed) => removed,
-            Err(_) => remove_dangling_owned_link(&destination, &paths.repo, dry_run),
-        };
-        if removed {
+        // Ownership check only (dry-run mode never deletes), then capture
+        // a copy into the uninstall backup, then delete for real.
+        let owned = backup::unlink_owned(&destination, &paths.repo, true)
+            .unwrap_or_else(|_| remove_dangling_owned_link(&destination, &paths.repo, true));
+        if owned {
+            // Record a copy of the link in the uninstall backup before
+            // deleting it, so the operation stays reversible/inspectable.
+            if fs::symlink_metadata(&destination).is_ok() {
+                let _ = session.capture(&destination, true);
+            }
+            if !dry_run {
+                let _ = fs::remove_file(&destination);
+            }
             actions.push(format!(
                 "{} {}",
                 if dry_run { "would remove" } else { "removed" },
@@ -599,6 +639,23 @@ pub fn uninstall(paths: &Paths, dry_run: bool) -> Result<Vec<String>, Box<dyn st
 /// Fallback for links whose target no longer exists (for example the
 /// legacy `bin/orrery` launcher removed in the rebrand): still only
 /// removes links that pointed inside this checkout.
+/// Lexically normalise `.`/`..` components (the target may not exist, so
+/// canonicalize is unavailable for dangling links).
+fn normalise_lexical(path: &Path) -> PathBuf {
+    use std::path::Component;
+    let mut out = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            other => out.push(other.as_os_str()),
+        }
+    }
+    out
+}
+
 fn remove_dangling_owned_link(destination: &Path, root: &Path, dry_run: bool) -> bool {
     let Ok(target) = fs::read_link(destination) else {
         return false;
@@ -609,6 +666,7 @@ fn remove_dangling_owned_link(destination: &Path, root: &Path, dry_run: bool) ->
     } else {
         destination.parent().unwrap_or(root).join(&target)
     };
+    let joined = normalise_lexical(&joined);
     if joined != root_abs && !joined.starts_with(&root_abs) {
         return false;
     }
@@ -657,30 +715,45 @@ mod tests {
 
     #[test]
     fn cli_source_prefers_release_builds() {
+        // Fake compiled-binary content (not a python-shebang script).
+        let binary = b"\xcf\xfa\xed\xfe fake mach-o";
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         let release_dir = root.join("target/release");
         std::fs::create_dir_all(&release_dir).unwrap();
         let release_bin = release_dir.join("dotbat");
-        std::fs::write(&release_bin, "#!/bin/sh\n").unwrap();
+        std::fs::write(&release_bin, binary).unwrap();
+        // Running binary elsewhere: the checkout's release build wins.
         assert_eq!(
             cli_source(root, Path::new("/elsewhere/dotbat")),
             release_bin
         );
         std::fs::remove_file(&release_bin).unwrap();
-        // Currently-running release binary wins over the Python launcher
-        // when the checkout itself has no release build.
-        let plain = dir.path().join("plain-checkout");
-        std::fs::create_dir_all(&plain).unwrap();
-        let running = release_dir.join("dotbat");
-        std::fs::write(&running, "#!/bin/sh\n").unwrap();
-        assert_eq!(cli_source(&plain, &running), running);
-        std::fs::remove_file(&running).unwrap();
-        // Debug builds and plain checkouts fall back to the launcher.
+
+        // Release tarball layout: <root>/dotbat is the packaged binary.
+        let packaged = root.join("dotbat");
+        std::fs::write(&packaged, binary).unwrap();
+        assert_eq!(cli_source(root, Path::new("/elsewhere/dotbat")), packaged);
+
+        // Currently-running native binary inside the checkout wins
+        // (tarball, Homebrew prefix and release builds all look like this).
+        let prefix_bin = root.join("bin/dotbat");
+        std::fs::create_dir_all(prefix_bin.parent().unwrap()).unwrap();
+        std::fs::write(&prefix_bin, binary).unwrap();
+        let prefix_canon = std::fs::canonicalize(&prefix_bin).unwrap();
+        assert_eq!(cli_source(root, &prefix_bin), prefix_canon);
+        std::fs::remove_file(&packaged).unwrap();
+
+        // A running *Python launcher* inside the checkout is not mistaken
+        // for the native binary.
+        std::fs::write(&prefix_bin, "#!/usr/bin/env python3\n").unwrap();
+        assert_eq!(cli_source(root, &prefix_bin), root.join("bin/dotbat"));
+
+        // Debug builds are skipped in favour of the launcher fallback.
         let debug_dir = root.join("target/debug");
         std::fs::create_dir_all(&debug_dir).unwrap();
         let debug_bin = debug_dir.join("dotbat");
-        std::fs::write(&debug_bin, "#!/bin/sh\n").unwrap();
+        std::fs::write(&debug_bin, binary).unwrap();
         assert_eq!(cli_source(root, &debug_bin), root.join("bin/dotbat"));
     }
 }

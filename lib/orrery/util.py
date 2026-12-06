@@ -12,8 +12,8 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence
 
 
 def repo_root() -> str:
-    """Absolute path of the Orrery checkout."""
-    override = os.environ.get("ORRERY_ROOT")
+    """Absolute path of the .Bat checkout."""
+    override = os.environ.get("DOTBAT_ROOT") or os.environ.get("ORRERY_ROOT")
     if override:
         return os.path.abspath(os.path.expanduser(override))
     return os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -158,7 +158,7 @@ def is_tty() -> bool:
 def supports_color() -> bool:
     if os.environ.get("NO_COLOR"):
         return False
-    if os.environ.get("ORRERY_FORCE_COLOR"):
+    if os.environ.get("DOTBAT_FORCE_COLOR") or os.environ.get("ORRERY_FORCE_COLOR"):
         return True
     return is_tty()
 

@@ -351,8 +351,16 @@ pub fn restore(paths: &Paths, identifier: &str, dry_run: bool) -> Result<Vec<Str
             let metadata = fs::symlink_metadata(&path).map_err(|error| error.to_string())?;
             if metadata.file_type().is_symlink() {
                 let target = fs::canonicalize(&path).unwrap_or_default();
-                let root = fs::canonicalize(&manifest.root)
-                    .unwrap_or_else(|_| PathBuf::from(&manifest.root));
+                // A manifest with a missing/empty root must never make the
+                // ownership check pass vacuously: fall back to this
+                // checkout, mirroring the Python implementation.
+                let root_value = if manifest.root.is_empty() {
+                    paths.repo.display().to_string()
+                } else {
+                    manifest.root.clone()
+                };
+                let root =
+                    fs::canonicalize(&root_value).unwrap_or_else(|_| PathBuf::from(&root_value));
                 if target == root || target.starts_with(&root) {
                     if !dry_run {
                         fs::remove_file(&path).map_err(|error| error.to_string())?;
@@ -418,25 +426,52 @@ fn find_block(text: &str, start_marker: &str, end_marker: &str) -> Option<(usize
     Some((start, end))
 }
 
+/// Escape a path for safe inclusion inside a double-quoted shell string:
+/// backslash, double quote, dollar and backtick would otherwise enable
+/// command substitution at every shell startup for crafted paths.
+fn escape_for_double_quotes(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for ch in value.chars() {
+        if matches!(ch, '\\' | '"' | '$' | '`') {
+            out.push('\\');
+        }
+        out.push(ch);
+    }
+    out
+}
+
+/// Remove every managed block (current and legacy markers) from `text`.
+fn strip_all_blocks(text: &str) -> String {
+    let mut result = text.to_string();
+    loop {
+        let found = find_block(&result, DOTBAT_START_MARKER, DOTBAT_END_MARKER)
+            .or_else(|| find_block(&result, START_MARKER, END_MARKER));
+        let Some((start, end)) = found else {
+            return result;
+        };
+        let mut next = result[..start].to_string();
+        next.push_str(&result[end..]);
+        result = next;
+    }
+}
+
 pub fn apply_shell_block(
     shell_file: &Path,
     source_file: &Path,
     session: &mut BackupSession,
     dry_run: bool,
 ) -> io::Result<&'static str> {
-    let block = managed_block(&format!(
-        "[ -f \"{}\" ] && source \"{}\"",
-        source_file.display(),
-        source_file.display()
-    ));
+    let escaped = escape_for_double_quotes(&source_file.display().to_string());
+    let block = managed_block(&format!("[ -f \"{escaped}\" ] && source \"{escaped}\""));
     let existing = fs::read_to_string(shell_file).unwrap_or_default();
     // Replace the current block, or migrate a legacy pre-rebrand block in
     // place so the user's file never ends up with two managed blocks.
+    // Any additional block of either generation is removed.
     let found = find_block(&existing, DOTBAT_START_MARKER, DOTBAT_END_MARKER)
         .or_else(|| find_block(&existing, START_MARKER, END_MARKER));
     if let Some((start, end)) = found {
         let before = &existing[..start];
-        let after = &existing[end..];
+        let after = strip_all_blocks(&existing[end..]);
         let updated = format!("{before}{block}{}", after.trim_start_matches('\n'));
         if updated == existing {
             return Ok("unchanged");
@@ -466,35 +501,46 @@ pub fn apply_shell_block(
 pub fn remove_shell_block(
     shell_file: &Path,
     dry_run: bool,
-    session: Option<&mut BackupSession>,
+    mut session: Option<&mut BackupSession>,
 ) -> io::Result<bool> {
-    let Ok(text) = fs::read_to_string(shell_file) else {
+    let Ok(mut text) = fs::read_to_string(shell_file) else {
         return Ok(false);
     };
-    let Some((start, end)) = find_block(&text, DOTBAT_START_MARKER, DOTBAT_END_MARKER)
-        .or_else(|| find_block(&text, START_MARKER, END_MARKER))
-    else {
+    if find_block(&text, DOTBAT_START_MARKER, DOTBAT_END_MARKER).is_none()
+        && find_block(&text, START_MARKER, END_MARKER).is_none()
+    {
         return Ok(false);
-    };
-    let before = text[..start].trim_end_matches('\n');
-    let after = &text[end..];
-    let updated = if after.trim_matches('\n').is_empty() {
-        if before.is_empty() {
-            String::new()
-        } else {
-            format!("{before}\n")
-        }
-    } else if before.is_empty() {
-        after.trim_start_matches('\n').to_string()
-    } else {
-        format!("{before}\n\n{}", after.trim_start_matches('\n'))
-    };
-    if !dry_run {
-        if let Some(session) = session {
-            session.capture(shell_file, true)?;
-        }
-        state::write_atomic(shell_file, &updated)?;
     }
+    if dry_run {
+        return Ok(true);
+    }
+    // Remove blocks of both generations (a file may contain both after a
+    // partial migration); capture one copy of the original first.
+    let mut captured = false;
+    while let Some((start, end)) = find_block(&text, DOTBAT_START_MARKER, DOTBAT_END_MARKER)
+        .or_else(|| find_block(&text, START_MARKER, END_MARKER))
+    {
+        if !captured {
+            if let Some(session) = session.as_deref_mut() {
+                session.capture(shell_file, true)?;
+            }
+            captured = true;
+        }
+        let before = text[..start].trim_end_matches('\n');
+        let after = &text[end..];
+        text = if after.trim_matches('\n').is_empty() {
+            if before.is_empty() {
+                String::new()
+            } else {
+                format!("{before}\n")
+            }
+        } else if before.is_empty() {
+            after.trim_start_matches('\n').to_string()
+        } else {
+            format!("{before}\n\n{}", after.trim_start_matches('\n'))
+        };
+    }
+    state::write_atomic(shell_file, &text)?;
     Ok(true)
 }
 
@@ -605,6 +651,76 @@ mod tests {
         assert!(!std::fs::read_to_string(&zshrc)
             .unwrap()
             .contains("initialize"));
+    }
+
+    #[test]
+    fn legacy_manifest_with_orrery_root_parses() {
+        // Manifests written before the .Bat rename use `orrery_root`.
+        let value: serde_json::Value = serde_json::json!({
+            "id": "20260101-000000",
+            "created": "2026-01-01T00:00:00+0000",
+            "note": "install",
+            "orrery_root": "/some/checkout",
+            "entries": []
+        });
+        let manifest: Manifest = serde_json::from_value(value).unwrap();
+        assert_eq!(manifest.root, "/some/checkout");
+        // New manifests write the neutral field name.
+        let written = serde_json::to_value(&manifest).unwrap();
+        assert_eq!(written["root"], "/some/checkout");
+        assert!(written.get("orrery_root").is_none());
+    }
+
+    #[test]
+    fn shell_block_path_is_escaped_for_double_quotes() {
+        let (_dir, paths, _guard) = temp_paths();
+        let mut session = BackupSession::new(&paths, "escape", false);
+        let zshrc = paths.home.join(".zshrc");
+        std::fs::write(&zshrc, "export SAFE=yes\n").unwrap();
+        let hostile = Path::new("/tmp/$(touch /tmp/pwned)\"`id`/dotbat.zsh");
+        apply_shell_block(&zshrc, hostile, &mut session, false).unwrap();
+        let text = std::fs::read_to_string(&zshrc).unwrap();
+        assert!(text.contains("\\$("), "dollar not escaped: {text}");
+        assert!(text.contains("\\\""), "quote not escaped: {text}");
+        assert!(text.contains("\\`"), "backtick not escaped: {text}");
+        assert!(
+            !text.contains("\"/tmp/$("),
+            "unescaped substitution survived: {text}"
+        );
+    }
+
+    #[test]
+    fn both_block_generations_are_removed_together() {
+        let (_dir, paths, _guard) = temp_paths();
+        let mut session = BackupSession::new(&paths, "both", false);
+        let zshrc = paths.home.join(".zshrc");
+        std::fs::write(
+            &zshrc,
+            format!(
+                "export KEEP=1\n{DOTBAT_START_MARKER}\nnew\n{DOTBAT_END_MARKER}\n{START_MARKER}\nold\n{END_MARKER}\nexport AFTER=2\n"
+            ),
+        )
+        .unwrap();
+        // Re-applying migrates to exactly one (current) block.
+        let source = paths.repo.join("dotfiles/zsh/dotbat.zsh");
+        apply_shell_block(&zshrc, &source, &mut session, false).unwrap();
+        let text = std::fs::read_to_string(&zshrc).unwrap();
+        assert_eq!(text.matches("initialize >>>").count(), 1, "{text}");
+        assert!(text.contains(DOTBAT_START_MARKER), "{text}");
+        assert!(text.contains("export KEEP=1"));
+        assert!(text.contains("export AFTER=2"));
+        // Removal clears both generations.
+        std::fs::write(
+            &zshrc,
+            format!(
+                "export KEEP=1\n{DOTBAT_START_MARKER}\nnew\n{DOTBAT_END_MARKER}\n{START_MARKER}\nold\n{END_MARKER}\n"
+            ),
+        )
+        .unwrap();
+        assert!(remove_shell_block(&zshrc, false, Some(&mut session)).unwrap());
+        let text = std::fs::read_to_string(&zshrc).unwrap();
+        assert!(!text.contains("initialize"), "{text}");
+        assert!(text.contains("export KEEP=1"));
     }
 
     #[test]

@@ -40,7 +40,7 @@ work that has landed on the branch but is not yet part of a release.
   the Python CLI remains the fallback.
 - The Homebrew formula builds the Rust binary (`cargo install`) instead
   of wrapping Python; the Python launcher is kept in the prefix as
-  `dotbat-python` for fallback use.
+  `dotbat-python` (it needs a `python3` on PATH if used).
 
 ### Compatibility (existing installs)
 

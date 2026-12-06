@@ -213,6 +213,33 @@ class TestBackup(TempHome):
         self.assertNotIn("orrery initialize", text)
         self.assertNotIn("old managed content", text)
 
+    def test_both_block_generations_are_removed_together(self):
+        paths = self.paths()
+        session = BackupSession(paths, note="shell")
+        zshrc = self.home / ".zshrc"
+        zshrc.write_text(
+            "export KEEP=1\n"
+            "# >>> dotbat initialize >>>\nnew\n# <<< dotbat initialize <<<\n"
+            "# >>> orrery initialize >>>\nold\n# <<< orrery initialize <<<\n"
+        )
+        self.assertTrue(remove_shell_block(str(zshrc), session=session))
+        text = zshrc.read_text()
+        self.assertNotIn("initialize", text)
+        self.assertIn("export KEEP=1", text)
+
+    def test_shell_block_path_is_escaped(self):
+        paths = self.paths()
+        session = BackupSession(paths, note="shell")
+        zshrc = self.home / ".zshrc"
+        zshrc.write_text("export SAFE=yes\n")
+        hostile = '/tmp/$(touch /tmp/pwned)"`id`/dotbat.zsh'
+        apply_shell_block(str(zshrc), hostile, session)
+        text = zshrc.read_text()
+        self.assertIn("\\$(", text)
+        self.assertIn('\\"', text)
+        self.assertIn("\\`", text)
+        self.assertNotIn('"/tmp/$(', text)
+
     def test_dry_run_changes_nothing(self):
         paths = self.paths()
         session = BackupSession(paths, note="dry", dry_run=True)
@@ -395,6 +422,22 @@ class TestUtility(unittest.TestCase):
         parts = __version__.split(".")
         self.assertEqual(len(parts), 3)
         self.assertTrue(all(part.isdigit() for part in parts))
+
+    def test_dotbat_root_takes_precedence_over_orrery_root(self):
+        from unittest import mock
+
+        from orrery.util import repo_root
+
+        with mock.patch.dict(
+            os.environ,
+            {"DOTBAT_ROOT": "/tmp/dotbat-root", "ORRERY_ROOT": "/tmp/orrery-root"},
+            clear=False,
+        ):
+            self.assertEqual(repo_root(), "/tmp/dotbat-root")
+        with mock.patch.dict(os.environ, {"ORRERY_ROOT": "/tmp/orrery-root"}, clear=False):
+            env = {k: v for k, v in os.environ.items() if k != "DOTBAT_ROOT"}
+            with mock.patch.dict(os.environ, env, clear=True):
+                self.assertEqual(repo_root(), "/tmp/orrery-root")
 
 
 if __name__ == "__main__":

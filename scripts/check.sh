@@ -24,7 +24,7 @@ if command -v cargo >/dev/null 2>&1; then
   echo "ok: cargo test"
 
   echo "==> native dry run"
-  ORRERY_ROOT=$ROOT cargo run --quiet --bin dotbat -- install --dry-run --minimal >/dev/null
+  DOTBAT_ROOT=$ROOT ORRERY_ROOT=$ROOT cargo run --quiet --bin dotbat -- install --dry-run --minimal >/dev/null
   echo "ok: native dry run"
 else
   echo "==> Rust checks skipped (cargo unavailable)"
@@ -69,7 +69,7 @@ else:
 PY
 
 echo "==> dry run"
-ORRERY_ROOT=$ROOT python3 -m orrery install --dry-run --minimal >/dev/null
+DOTBAT_ROOT=$ROOT ORRERY_ROOT=$ROOT python3 -m orrery install --dry-run --minimal >/dev/null
 echo "ok: dry run"
 
 echo "all checks passed"
