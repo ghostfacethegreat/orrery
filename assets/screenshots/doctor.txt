@@ -1,22 +1,23 @@
 
-Orrery Doctor
+.Bat Doctor
 ──────────────────────────────────────────────────────────────────
-  Orrery         1.0.0
+  .Bat           1.1.0
   macOS          15.0.1
-  Arch           arm64
+  Arch           aarch64
   Shell          /bin/zsh
-  Repo           ~/orrery
-  User config    ~/.config/orrery/orrery.toml
+  Repo           ~/Developer/orrery-rust
+  User config    ~/.config/dotbat/dotbat.toml
   State          missing
 
 Core tools
 ──────────────────────────────────────────────────────────────────
-  ✓ Homebrew         Homebrew 7.0.17
+  ✓ Homebrew         Homebrew 7.0.19
   ✓ git              git version 2.56.1
   ✓ gh               gh version 2.96.0 (2026-07-02)
+https://github.com/cli/cli/releases/tag/v2.96.0
   ✓ gh auth          authenticated
   ✓ python3          Python 3.14.2
-  ✓ node             v22.13.0
+  ✓ node             
   ✓ zsh              zsh 5.9 (arm64-apple-darwin24.0)
 
 Enabled applications
@@ -26,16 +27,19 @@ Enabled applications
   × starship         starship
   × tmux             tmux
   × neovim           nvim
-  × mise             mise
-  × zoxide           zoxide
-  × fzf              fzf
-  × ripgrep          rg
-  × fd               fd
-  × bat              bat
-  × eza              eza
+  ✓ mise             mise
+  ✓ zoxide           zoxide
+  ✓ fzf              fzf
+  ✓ ripgrep          rg
+  ✓ fd               fd
+  ✓ bat              bat
+  ✓ eza              eza
   ✓ jq               jq
   ✓ python           python3
   ✓ node             node
+  ✓ uv               uv
+  ✓ zsh-autosuggestions zsh-autosuggestions
+  ✓ zsh-syntax-highlighting zsh-syntax-highlighting
   × atuin            atuin
   × sesh             sesh
   × superfile        spf
@@ -43,8 +47,11 @@ Enabled applications
   × workmux          workmux
   × worktrunk        wt
   × lazygit          lazygit
+  × git-delta        delta
+  ✓ pnpm             pnpm
+  ✓ rustup           rustup
   ✓ opencode         opencode
-  × ghostty          /Applications/Ghostty.app
+  ✓ ghostty          /Applications/Ghostty.app
   ✓ cursor           /Applications/Cursor.app
   × nerd-font        /Library/Fonts/JetBrainsMonoNerdFont-Regular.ttf
   × rojo             rojo
@@ -57,6 +64,6 @@ Dotfiles
   × ~/.config/nvim   missing
   × ~/.config/workmux/config.yaml missing
 
-  ! Missing enabled apps: starship, tmux, neovim, mise, zoxide, fzf, ripgrep, fd, bat, eza, atuin, sesh, superfile, television, workmux, worktrunk, lazygit, ghostty, nerd-font, rojo
-  Run: orrery install
+! Missing enabled apps: starship, tmux, neovim, atuin, sesh, superfile, television, workmux, worktrunk, lazygit, git-delta, nerd-font, rojo
+  Run: dotbat install
 

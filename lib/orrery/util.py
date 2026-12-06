@@ -12,8 +12,8 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence
 
 
 def repo_root() -> str:
-    """Absolute path of the Orrery checkout."""
-    override = os.environ.get("ORRERY_ROOT")
+    """Absolute path of the .Bat checkout."""
+    override = os.environ.get("DOTBAT_ROOT") or os.environ.get("ORRERY_ROOT")
     if override:
         return os.path.abspath(os.path.expanduser(override))
     return os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -120,7 +120,7 @@ def read_json(path: str, default: Any = None) -> Any:
 
 def write_json(path: str, value: Any) -> None:
     ensure_dir(os.path.dirname(path))
-    fd, temporary = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".orrery-")
+    fd, temporary = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".dotbat-")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             json.dump(value, handle, indent=2, sort_keys=True)
@@ -138,7 +138,7 @@ def write_text(path: str, text: str) -> None:
     """Atomically write a text file, creating parent directories."""
     parent = os.path.dirname(path)
     ensure_dir(parent)
-    fd, temporary = tempfile.mkstemp(dir=parent, prefix=".orrery-")
+    fd, temporary = tempfile.mkstemp(dir=parent, prefix=".dotbat-")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(text)
@@ -158,7 +158,7 @@ def is_tty() -> bool:
 def supports_color() -> bool:
     if os.environ.get("NO_COLOR"):
         return False
-    if os.environ.get("ORRERY_FORCE_COLOR"):
+    if os.environ.get("DOTBAT_FORCE_COLOR") or os.environ.get("ORRERY_FORCE_COLOR"):
         return True
     return is_tty()
 

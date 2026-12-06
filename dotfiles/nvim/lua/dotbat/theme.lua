@@ -1,7 +1,7 @@
 -- Hand-written violet / graphite palette. No plugin download required.
 vim.cmd("highlight clear")
 if vim.fn.exists("syntax_on") then vim.cmd("syntax reset") end
-vim.g.colors_name = "orrery"
+vim.g.colors_name = "dotbat"
 local h = vim.api.nvim_set_hl
 h(0, "Normal", { fg = "#C9C7D4", bg = "#12101A" })
 h(0, "Comment", { fg = "#6B6880", italic = true })

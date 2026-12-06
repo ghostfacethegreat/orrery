@@ -1,8 +1,8 @@
 # .Bat application catalog
 #
-# Every application Orrery knows how to detect or install lives here. Tiers are
+# Every application .Bat knows how to detect or install lives here. Tiers are
 # cumulative: minimal ⊆ standard ⊆ full. Apps with tiers = [] are never
-# installed automatically; they can be enabled explicitly in orrery.toml.
+# installed automatically; they can be enabled explicitly in dotbat.toml.
 #
 # Detection is always tried before installation. An application that exists
 # outside Homebrew (Cursor.app, a custom OpenCode binary, …) is reported as

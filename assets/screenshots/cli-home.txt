@@ -1,12 +1,17 @@
 
-Orrery  1.0.0
-  Your tools. Your workflow. Your universe.
+.Bat  1.1.0
+  One environment. One installation. Complete control.
 
-  orrery doctor            Check your environment
-  orrery install           Install or reconcile apps and dotfiles
-  orrery update            Pull latest Orrery and reconcile
-  orrery config --show     Inspect resolved configuration
-  orrery apps              Show application status
-  orrery projects          List configured projects
-  orrery open <name>       Open a project in your editor
+  dotbat doctor            Check your environment
+  dotbat install           Install or reconcile apps and dotfiles
+  dotbat update            Pull latest .Bat and reconcile
+  dotbat config --show     Inspect resolved configuration
+  dotbat theme             List or switch the visual theme
+  dotbat profile           List or switch the profile (tier)
+  dotbat apps              Show application status
+  dotbat projects          List configured projects
+  dotbat open <name>       Open a project in your editor
+  dotbat banner            Procedural startup banner preview
+  dotbat system            Detected system information
+  dotbat uninstall         Remove .Bat-managed files
 

@@ -92,7 +92,11 @@ def _has_block(path: str) -> bool:
             text = handle.read()
     except OSError:
         return False
-    return "# >>> dotbat initialize >>>" in text and "# <<< dotbat initialize <<<" in text
+    return (
+        "# >>> dotbat initialize >>>" in text and "# <<< dotbat initialize <<<" in text
+    ) or (
+        "# >>> orrery initialize >>>" in text and "# <<< orrery initialize <<<" in text
+    )
 
 
 def _row(label: str, value: str) -> None:

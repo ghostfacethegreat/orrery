@@ -126,6 +126,18 @@ if [[ -n "${HOMEBREW_PREFIX:-}" ]]; then
   [[ -r "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]] && source "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
 fi
 
-if [[ -t 1 && "${ORRERY_WELCOME:-1}" = "1" ]]; then
-  printf '\033[38;2;139;124;246m◆\033[0m \033[38;2;196;181;253m.Bat\033[0m · \033[38;2;107;104;128mtype "dotbat" for commands\033[0m\n'
+# .Bat startup banner (procedural ASCII artwork + system info), shown once
+# per interactive session on a TTY. The binary honours [appearance] settings
+# (banner/system_info/banner_color/banner_seed) and NO_COLOR, and prints
+# nothing when disabled or misconfigured — safe for shell startup.
+# Opt out per-session with DOTBAT_NO_BANNER=1.
+if [[ -o interactive && -t 1 && -z "${DOTBAT_BANNER_SHOWN:-}" && -z "${DOTBAT_NO_BANNER:-}" && -z "${CI:-}" ]]; then
+  export DOTBAT_BANNER_SHOWN=1
+  if command -v dotbat >/dev/null 2>&1; then
+    # banner/system are Rust-CLI commands; suppress errors so a Python
+    # fallback install (or broken config) can never break shell startup.
+    dotbat banner 2>/dev/null || true
+  elif [[ "${DOTBAT_WELCOME:-${ORRERY_WELCOME:-1}}" = "1" ]]; then
+    printf '\033[38;2;139;124;246m◆\033[0m \033[38;2;196;181;253m.Bat\033[0m · \033[38;2;107;104;128mtype "dotbat" for commands\033[0m\n'
+  fi
 fi

@@ -13,7 +13,10 @@ def _root() -> str:
 
 
 root = os.environ.get("DOTBAT_ROOT") or os.environ.get("ORRERY_ROOT") or _root()
-os.environ.setdefault("ORRERY_ROOT", root)
+# Export both names consistently so the Rust and Python implementations
+# always agree on the checkout root.
+os.environ["DOTBAT_ROOT"] = root
+os.environ["ORRERY_ROOT"] = root
 lib = os.path.join(root, "lib")
 if lib not in sys.path:
     sys.path.insert(0, lib)
