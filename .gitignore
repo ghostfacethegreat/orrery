@@ -16,3 +16,4 @@ venv/
 .env.*
 *.log
 /tmp/
+target/

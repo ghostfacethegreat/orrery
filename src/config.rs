@@ -1,0 +1,678 @@
+//! Layered configuration: defaults, profile, user overrides, validation.
+
+use std::collections::{BTreeMap, HashSet};
+use std::fmt;
+use std::path::{Path, PathBuf};
+
+use crate::catalog::{self, App};
+use crate::paths::{self, Paths};
+
+pub const SCHEMA_VERSION: i64 = 1;
+pub const TIERS: &[&str] = &["minimal", "standard", "full"];
+pub const THEMES: &[&str] = &["bat-midnight", "bat-ultraviolet", "bat-ice"];
+pub const NVIM_PROFILES: &[&str] = &["orrery", "lazyvim"];
+pub const AGENTS: &[&str] = &[
+    "opencode", "pi", "codex", "claude", "gemini", "hermes", "cursor",
+];
+pub const DEVELOPMENT_KEYS: &[&str] = &["python", "node", "lua", "luau", "pytorch"];
+
+#[derive(Debug, Clone)]
+pub struct ConfigError {
+    pub errors: Vec<String>,
+}
+
+impl ConfigError {
+    pub fn new(errors: Vec<String>) -> Self {
+        Self { errors }
+    }
+
+    pub fn single(message: impl Into<String>) -> Self {
+        Self {
+            errors: vec![message.into()],
+        }
+    }
+}
+
+impl fmt::Display for ConfigError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{}", self.errors.join("\n"))
+    }
+}
+
+impl std::error::Error for ConfigError {}
+
+#[derive(Debug, Clone)]
+pub struct Selection {
+    pub app: App,
+    pub enabled: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct Config {
+    pub data: toml::Value,
+    pub apps: Vec<App>,
+    pub selections: Vec<Selection>,
+    pub sources: Vec<PathBuf>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct LoadOptions {
+    pub root: Option<PathBuf>,
+    pub profile: Option<String>,
+    pub user_path: Option<PathBuf>,
+}
+
+impl Config {
+    pub fn load(options: LoadOptions) -> Result<Self, ConfigError> {
+        let root = options.root.unwrap_or_else(paths::repo_root);
+        let mut sources = Vec::new();
+
+        let base_path = defaults_path(&root);
+        let catalog_path = catalog_path(&root);
+        if !base_path.is_file() {
+            return Err(ConfigError::single(format!(
+                "Missing default configuration: {}",
+                base_path.display()
+            )));
+        }
+        if !catalog_path.is_file() {
+            return Err(ConfigError::single(format!(
+                "Missing application catalog: {}",
+                catalog_path.display()
+            )));
+        }
+
+        let mut data = load_file(&base_path)?;
+        sources.push(base_path);
+
+        let base_tier = data
+            .get("profile")
+            .and_then(|profile| profile.get("tier"))
+            .and_then(toml::Value::as_str)
+            .unwrap_or("standard")
+            .to_string();
+        let mut requested_profile = options.profile.unwrap_or_else(|| base_tier.clone());
+        if !TIERS.contains(&requested_profile.as_str()) {
+            requested_profile = base_tier;
+        }
+        let profile_file = profile_path(&requested_profile, &root);
+        let mut profile_data: Option<toml::Value> = None;
+        if profile_file.is_file() {
+            profile_data = Some(load_file(&profile_file)?);
+            sources.push(profile_file);
+        }
+
+        let override_path = options
+            .user_path
+            .unwrap_or_else(|| Paths::resolve().user_config());
+
+        if let Some(profile_data) = profile_data {
+            let mut tier_overlay = toml::map::Map::new();
+            tier_overlay.insert(
+                "tier".to_string(),
+                toml::Value::String(requested_profile.clone()),
+            );
+            let mut profile_table = toml::map::Map::new();
+            profile_table.insert("profile".to_string(), toml::Value::Table(tier_overlay));
+            data = deep_merge(&data, &toml::Value::Table(profile_table));
+            if let Some(applications) = profile_data.get("applications") {
+                let mut overlay = toml::map::Map::new();
+                overlay.insert("applications".to_string(), applications.clone());
+                data = deep_merge(&data, &toml::Value::Table(overlay));
+            }
+            if let Some(development) = profile_data.get("development") {
+                let mut overlay = toml::map::Map::new();
+                overlay.insert("development".to_string(), development.clone());
+                data = deep_merge(&data, &toml::Value::Table(overlay));
+            }
+        }
+
+        if override_path.is_file() {
+            let override_data = load_file(&override_path)?;
+            data = deep_merge(&data, &override_data);
+            sources.push(override_path);
+        }
+
+        let mut errors = Vec::new();
+        validate_shape(&data, &mut errors);
+        let apps = catalog::load_catalog(&catalog_path, &mut errors);
+        if !errors.is_empty() {
+            return Err(ConfigError::new(errors));
+        }
+        let selections = resolve(&data, &apps)?;
+        Ok(Self {
+            data,
+            apps,
+            selections,
+            sources,
+        })
+    }
+
+    pub fn profile_name(&self) -> String {
+        self.data
+            .get("profile")
+            .and_then(|profile| profile.get("name"))
+            .and_then(toml::Value::as_str)
+            .unwrap_or("Observatory")
+            .to_string()
+    }
+
+    pub fn tier(&self) -> String {
+        self.data
+            .get("profile")
+            .and_then(|profile| profile.get("tier"))
+            .and_then(toml::Value::as_str)
+            .unwrap_or("standard")
+            .to_string()
+    }
+
+    pub fn theme(&self) -> String {
+        self.data
+            .get("appearance")
+            .and_then(|appearance| appearance.get("theme"))
+            .and_then(toml::Value::as_str)
+            .unwrap_or("bat-midnight")
+            .to_string()
+    }
+
+    pub fn welcome(&self) -> bool {
+        self.data
+            .get("appearance")
+            .and_then(|appearance| appearance.get("welcome"))
+            .and_then(toml::Value::as_bool)
+            .unwrap_or(true)
+    }
+
+    pub fn nvim_profile(&self) -> String {
+        self.data
+            .get("editor")
+            .and_then(|editor| editor.get("nvim_profile"))
+            .and_then(toml::Value::as_str)
+            .unwrap_or("orrery")
+            .to_string()
+    }
+
+    pub fn agent(&self) -> String {
+        self.data
+            .get("editor")
+            .and_then(|editor| editor.get("agent"))
+            .and_then(toml::Value::as_str)
+            .unwrap_or("opencode")
+            .to_string()
+    }
+
+    pub fn visual_editor(&self) -> String {
+        self.data
+            .get("editor")
+            .and_then(|editor| editor.get("visual"))
+            .and_then(toml::Value::as_str)
+            .unwrap_or("cursor")
+            .to_string()
+    }
+
+    pub fn projects(&self) -> Vec<PathBuf> {
+        self.data
+            .get("paths")
+            .and_then(|paths| paths.get("projects"))
+            .and_then(toml::Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(toml::Value::as_str)
+                    .map(paths::expand)
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    pub fn enabled_apps(&self) -> Vec<&App> {
+        self.selections
+            .iter()
+            .filter(|selection| selection.enabled)
+            .map(|selection| &selection.app)
+            .collect()
+    }
+
+    pub fn app(&self, name: &str) -> Option<&App> {
+        self.apps
+            .iter()
+            .find(|app| app.name == name || app.synonyms.iter().any(|synonym| synonym == name))
+    }
+
+    pub fn enabled(&self, name: &str) -> bool {
+        let Some(app) = self.app(name) else {
+            return false;
+        };
+        self.selections
+            .iter()
+            .find(|selection| selection.app.name == app.name)
+            .map(|selection| selection.enabled)
+            .unwrap_or(false)
+    }
+
+    pub fn install_flag(&self, key: &str, default: bool) -> bool {
+        self.data
+            .get("install")
+            .and_then(|install| install.get(key))
+            .and_then(toml::Value::as_bool)
+            .unwrap_or(default)
+    }
+
+    pub fn to_json(&self) -> serde_json::Value {
+        let mut applications = serde_json::Map::new();
+        for selection in &self.selections {
+            applications.insert(
+                selection.app.name.clone(),
+                serde_json::Value::Bool(selection.enabled),
+            );
+        }
+        let mut profile = serde_json::Map::new();
+        profile.insert("name".to_string(), self.profile_name().into());
+        profile.insert("tier".to_string(), self.tier().into());
+        profile.insert(
+            "architecture".to_string(),
+            self.data
+                .get("profile")
+                .and_then(|profile| profile.get("architecture"))
+                .and_then(toml::Value::as_str)
+                .unwrap_or("arm64")
+                .into(),
+        );
+        profile.insert(
+            "shell".to_string(),
+            self.data
+                .get("profile")
+                .and_then(|profile| profile.get("shell"))
+                .and_then(toml::Value::as_str)
+                .unwrap_or("zsh")
+                .into(),
+        );
+        let mut editor = serde_json::Map::new();
+        editor.insert("nvim_profile".to_string(), self.nvim_profile().into());
+        editor.insert("agent".to_string(), self.agent().into());
+        editor.insert("visual".to_string(), self.visual_editor().into());
+        let mut root = serde_json::Map::new();
+        root.insert("profile".to_string(), profile.into());
+        root.insert("theme".to_string(), self.theme().into());
+        root.insert("editor".to_string(), editor.into());
+        root.insert(
+            "projects".to_string(),
+            self.projects()
+                .iter()
+                .map(|path| serde_json::Value::String(path.display().to_string()))
+                .collect::<Vec<_>>()
+                .into(),
+        );
+        root.insert("applications".to_string(), applications.into());
+        root.insert(
+            "sources".to_string(),
+            self.sources
+                .iter()
+                .map(|path| serde_json::Value::String(path.display().to_string()))
+                .collect::<Vec<_>>()
+                .into(),
+        );
+        serde_json::Value::Object(root)
+    }
+}
+
+pub fn catalog_path(root: &Path) -> PathBuf {
+    root.join("config/applications.toml")
+}
+
+pub fn defaults_path(root: &Path) -> PathBuf {
+    root.join("config/orrery.toml")
+}
+
+pub fn profile_path(name: &str, root: &Path) -> PathBuf {
+    root.join("config/profiles").join(format!("{name}.toml"))
+}
+
+fn load_file(path: &Path) -> Result<toml::Value, ConfigError> {
+    let text = std::fs::read_to_string(path)
+        .map_err(|error| ConfigError::single(format!("{}: {error}", path.display())))?;
+    toml::from_str(&text)
+        .map_err(|error| ConfigError::single(format!("{}: {error}", path.display())))
+}
+
+pub fn deep_merge(base: &toml::Value, overlay: &toml::Value) -> toml::Value {
+    match (base, overlay) {
+        (toml::Value::Table(base_table), toml::Value::Table(overlay_table)) => {
+            let mut result = base_table.clone();
+            for (key, value) in overlay_table {
+                let merged = match result.get(key) {
+                    Some(existing) => deep_merge(existing, value),
+                    None => value.clone(),
+                };
+                result.insert(key.clone(), merged);
+            }
+            toml::Value::Table(result)
+        }
+        (_, value) => value.clone(),
+    }
+}
+
+fn validate_shape(data: &toml::Value, errors: &mut Vec<String>) {
+    if data.get("schema_version").and_then(toml::Value::as_integer) != Some(SCHEMA_VERSION) {
+        errors.push(format!("schema_version must be {SCHEMA_VERSION}"));
+    }
+
+    let empty_profile = toml::map::Map::new();
+    let profile_table = match data.get("profile").and_then(toml::Value::as_table) {
+        Some(table) => table,
+        _ => {
+            errors.push("[profile] must be a table".to_string());
+            &empty_profile
+        }
+    };
+    for key in ["name", "tier", "architecture", "shell"] {
+        if let Some(value) = profile_table.get(key) {
+            if !value.is_str() {
+                errors.push(format!("profile.{key} must be a string"));
+            }
+        }
+    }
+    let tier = profile_table
+        .get("tier")
+        .and_then(toml::Value::as_str)
+        .unwrap_or("standard");
+    if !TIERS.contains(&tier) {
+        errors.push(format!("profile.tier must be one of: {}", TIERS.join(", ")));
+    }
+    let architecture = profile_table
+        .get("architecture")
+        .and_then(toml::Value::as_str)
+        .unwrap_or("arm64");
+    if !["arm64", "x86_64"].contains(&architecture) {
+        errors.push("profile.architecture must be arm64 or x86_64".to_string());
+    }
+    let shell = profile_table
+        .get("shell")
+        .and_then(toml::Value::as_str)
+        .unwrap_or("zsh");
+    if shell != "zsh" {
+        errors.push("profile.shell must be zsh (Orrery does not manage other shells)".to_string());
+    }
+
+    if let Some(applications) = data.get("applications") {
+        match applications.as_table() {
+            Some(table) => {
+                for (name, value) in table {
+                    if !value.is_bool() {
+                        errors.push(format!("applications.{name} must be true or false"));
+                    }
+                }
+            }
+            None => errors.push("[applications] must be a table".to_string()),
+        }
+    }
+
+    if let Some(development) = data.get("development") {
+        match development.as_table() {
+            Some(table) => {
+                for (name, value) in table {
+                    if !DEVELOPMENT_KEYS.contains(&name.as_str()) {
+                        errors.push(format!(
+                            "development.{name} is not a known option ({})",
+                            DEVELOPMENT_KEYS.join(", ")
+                        ));
+                    } else if !value.is_bool() {
+                        errors.push(format!("development.{name} must be true or false"));
+                    }
+                }
+            }
+            None => errors.push("[development] must be a table".to_string()),
+        }
+    }
+
+    if let Some(appearance) = data.get("appearance") {
+        match appearance.as_table() {
+            Some(table) => {
+                let theme = table
+                    .get("theme")
+                    .and_then(toml::Value::as_str)
+                    .unwrap_or("orrery-violet");
+                if !THEMES.contains(&theme) {
+                    errors.push(format!(
+                        "appearance.theme must be one of: {}",
+                        THEMES.join(", ")
+                    ));
+                }
+                for key in ["welcome", "nerd_fonts"] {
+                    if let Some(value) = table.get(key) {
+                        if !value.is_bool() {
+                            errors.push(format!("appearance.{key} must be true or false"));
+                        }
+                    }
+                }
+            }
+            None => errors.push("[appearance] must be a table".to_string()),
+        }
+    }
+
+    if let Some(paths_value) = data.get("paths") {
+        match paths_value.as_table() {
+            Some(table) => match table.get("projects") {
+                None => {}
+                Some(value) => match value.as_array() {
+                    Some(items) if items.iter().all(toml::Value::is_str) => {}
+                    _ => errors
+                        .push("paths.projects must be an array of directory paths".to_string()),
+                },
+            },
+            None => errors.push("[paths] must be a table".to_string()),
+        }
+    }
+
+    if let Some(editor) = data.get("editor") {
+        match editor.as_table() {
+            Some(table) => {
+                let nvim = table
+                    .get("nvim_profile")
+                    .and_then(toml::Value::as_str)
+                    .unwrap_or("orrery");
+                if !NVIM_PROFILES.contains(&nvim) {
+                    errors.push(format!(
+                        "editor.nvim_profile must be one of: {}",
+                        NVIM_PROFILES.join(", ")
+                    ));
+                }
+                let agent = table
+                    .get("agent")
+                    .and_then(toml::Value::as_str)
+                    .unwrap_or("opencode");
+                if !AGENTS.contains(&agent) {
+                    errors.push(format!(
+                        "editor.agent must be one of: {}",
+                        AGENTS.join(", ")
+                    ));
+                }
+                if let Some(value) = table.get("visual") {
+                    if !value.is_str() {
+                        errors.push("editor.visual must be a string".to_string());
+                    }
+                }
+            }
+            None => errors.push("[editor] must be a table".to_string()),
+        }
+    }
+
+    if let Some(install) = data.get("install") {
+        match install.as_table() {
+            Some(table) => {
+                for key in ["tmux_plugins", "shell_block"] {
+                    if let Some(value) = table.get(key) {
+                        if !value.is_bool() {
+                            errors.push(format!("install.{key} must be true or false"));
+                        }
+                    }
+                }
+                if let Some(retention) = table.get("backup_retention_days") {
+                    match retention.as_integer() {
+                        Some(value) if value >= 0 => {}
+                        _ => errors.push(
+                            "install.backup_retention_days must be a non-negative integer"
+                                .to_string(),
+                        ),
+                    }
+                }
+            }
+            None => errors.push("[install] must be a table".to_string()),
+        }
+    }
+}
+
+fn resolve(data: &toml::Value, apps: &[App]) -> Result<Vec<Selection>, ConfigError> {
+    let tier = data
+        .get("profile")
+        .and_then(|profile| profile.get("tier"))
+        .and_then(toml::Value::as_str)
+        .unwrap_or("standard");
+    let chain: &[&str] = match tier {
+        "minimal" => &["minimal"],
+        "full" => &["minimal", "standard", "full"],
+        _ => &["minimal", "standard"],
+    };
+    let overrides = data
+        .get("applications")
+        .and_then(toml::Value::as_table)
+        .cloned()
+        .unwrap_or_default();
+    let development = data
+        .get("development")
+        .and_then(toml::Value::as_table)
+        .cloned()
+        .unwrap_or_default();
+    let dev_map = [
+        ("python", "python"),
+        ("node", "node"),
+        ("lua", "lua"),
+        ("luau", "luau"),
+    ];
+
+    let mut known: HashSet<&str> = apps.iter().map(|app| app.name.as_str()).collect();
+    for app in apps {
+        for synonym in &app.synonyms {
+            known.insert(synonym);
+        }
+    }
+    for name in overrides.keys() {
+        if !known.contains(name.as_str()) {
+            return Err(ConfigError::single(format!(
+                "applications.{name} is not in the catalog. Run 'dotbat apps --all' to list names."
+            )));
+        }
+    }
+    for (key, name) in dev_map {
+        if development.contains_key(key) && !known.contains(name) {
+            return Err(ConfigError::single(format!(
+                "development.{key} has no matching catalog application"
+            )));
+        }
+    }
+
+    let mut resolved: BTreeMap<String, bool> = BTreeMap::new();
+    for app in apps {
+        resolved.insert(
+            app.name.clone(),
+            app.tiers.iter().any(|item| chain.contains(&item.as_str())),
+        );
+    }
+    for (key, name) in dev_map {
+        if let Some(value) = development.get(key).and_then(toml::Value::as_bool) {
+            resolved.insert(name.to_string(), value);
+        }
+    }
+    for (name, value) in &overrides {
+        if let Some(app) = apps
+            .iter()
+            .find(|app| app.name == *name || app.synonyms.contains(name))
+        {
+            resolved.insert(app.name.clone(), value.as_bool().unwrap_or(false));
+        }
+    }
+
+    Ok(apps
+        .iter()
+        .map(|app| Selection {
+            app: app.clone(),
+            enabled: resolved.get(&app.name).copied().unwrap_or(false),
+        })
+        .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn root() -> PathBuf {
+        paths::repo_root()
+    }
+
+    fn load(profile: Option<&str>, user_path: Option<PathBuf>) -> Config {
+        Config::load(LoadOptions {
+            root: Some(root()),
+            profile: profile.map(str::to_string),
+            user_path: Some(user_path.unwrap_or_else(|| PathBuf::from("/nonexistent/none.toml"))),
+        })
+        .unwrap()
+    }
+
+    #[test]
+    fn defaults_are_valid() {
+        let config = load(None, None);
+        assert_eq!(config.tier(), "standard");
+        assert_eq!(config.theme(), "bat-midnight");
+        assert!(config.enabled("starship"));
+        assert!(config.enabled("rustup"));
+        assert!(!config.enabled("herdr"));
+        assert!(config.apps.len() > 20);
+    }
+
+    #[test]
+    fn tiers_are_cumulative() {
+        let minimal = load(Some("minimal"), None);
+        let full = load(Some("full"), None);
+        assert!(!minimal.enabled("atuin"));
+        assert!(full.enabled("atuin"));
+        assert!(full.enabled("herdr"));
+        assert!(full.enabled("nushell"));
+    }
+
+    #[test]
+    fn user_override_wins() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("override.toml");
+        std::fs::write(
+            &path,
+            "[applications]\nherdr = true\n[editor]\nnvim_profile = \"lazyvim\"\nagent = \"hermes\"\n",
+        )
+        .unwrap();
+        let config = load(None, Some(path));
+        assert!(config.enabled("herdr"));
+        assert_eq!(config.nvim_profile(), "lazyvim");
+        assert_eq!(config.agent(), "hermes");
+    }
+
+    #[test]
+    fn invalid_values_are_rejected() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("bad.toml");
+        std::fs::write(&path, "[applications]\nnot_an_app = true\n").unwrap();
+        assert!(Config::load(LoadOptions {
+            root: Some(root()),
+            profile: None,
+            user_path: Some(path),
+        })
+        .is_err());
+    }
+
+    #[test]
+    fn deep_merge_nested_tables() {
+        let base: toml::Value = toml::from_str("[a]\nx = 1\ny = 2\n").unwrap();
+        let overlay: toml::Value = toml::from_str("[a]\ny = 3\n").unwrap();
+        let merged = deep_merge(&base, &overlay);
+        assert_eq!(merged["a"]["x"].as_integer(), Some(1));
+        assert_eq!(merged["a"]["y"].as_integer(), Some(3));
+    }
+}

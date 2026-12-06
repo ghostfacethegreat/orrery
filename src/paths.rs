@@ -1,0 +1,219 @@
+//! Filesystem locations and environment resolution.
+//!
+//! Both the legacy `ORRERY_*` variables and the new `DOTBAT_*` names are
+//! accepted so existing installations keep working.
+
+use std::env;
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone)]
+pub struct Paths {
+    pub home: PathBuf,
+    pub repo: PathBuf,
+    pub config_dir: PathBuf,
+    pub state_dir: PathBuf,
+    pub logs_dir: PathBuf,
+    pub backups_dir: PathBuf,
+    pub state_file: PathBuf,
+    pub bin_dir: PathBuf,
+    pub local_data: PathBuf,
+}
+
+impl Paths {
+    pub fn resolve() -> Self {
+        let home = home_dir();
+        let repo = repo_root();
+
+        let config_base = env_path("XDG_CONFIG_HOME", home.join(".config"));
+        let config_dir = config_base.join("orrery");
+
+        let state_dir = if let Some(value) =
+            env_value("ORRERY_STATE_HOME").or(env_value("DOTBAT_STATE_HOME"))
+        {
+            expand(&value)
+        } else if let Some(value) = env_value("XDG_STATE_HOME") {
+            expand(&value).join("orrery")
+        } else {
+            home.join(".local/state/orrery")
+        };
+
+        let bin_dir = env_value("ORRERY_BIN_DIR")
+            .or_else(|| env_value("DOTBAT_BIN_DIR"))
+            .map(|value| expand(&value))
+            .unwrap_or_else(|| home.join(".local/bin"));
+
+        let local_data = env_value("XDG_DATA_HOME")
+            .map(|value| expand(&value))
+            .unwrap_or_else(|| home.join(".local/share"));
+
+        Self {
+            logs_dir: state_dir.join("logs"),
+            backups_dir: state_dir.join("backups"),
+            state_file: state_dir.join("state.json"),
+            home,
+            repo,
+            config_dir,
+            state_dir,
+            bin_dir,
+            local_data,
+        }
+    }
+
+    pub fn ensure(&self) -> std::io::Result<()> {
+        for path in [
+            &self.state_dir,
+            &self.logs_dir,
+            &self.backups_dir,
+            &self.config_dir,
+        ] {
+            std::fs::create_dir_all(path)?;
+        }
+        Ok(())
+    }
+
+    pub fn user_config(&self) -> PathBuf {
+        if let Some(value) = env_value("ORRERY_CONFIG").or_else(|| env_value("DOTBAT_CONFIG")) {
+            return expand(&value);
+        }
+        self.config_dir.join("orrery.toml")
+    }
+
+    pub fn log_file(&self, name: &str) -> PathBuf {
+        self.logs_dir
+            .join(format!("{name}-{}.log", timestamp_compact()))
+    }
+}
+
+pub fn home_dir() -> PathBuf {
+    env_value("HOME")
+        .map(|value| expand(&value))
+        .unwrap_or_else(|| PathBuf::from("/"))
+}
+
+pub fn repo_root() -> PathBuf {
+    if let Some(value) = env_value("DOTBAT_ROOT").or_else(|| env_value("ORRERY_ROOT")) {
+        return expand(&value);
+    }
+    if let Ok(exe) = env::current_exe() {
+        if let Some(found) = find_checkout(&exe) {
+            return found;
+        }
+    }
+    if let Ok(cwd) = env::current_dir() {
+        if let Some(found) = find_checkout(&cwd) {
+            return found;
+        }
+    }
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+}
+
+fn find_checkout(start: &Path) -> Option<PathBuf> {
+    let mut current = if start.is_dir() {
+        start.to_path_buf()
+    } else {
+        start.parent()?.to_path_buf()
+    };
+    loop {
+        if current.join("config/applications.toml").is_file() {
+            return Some(current);
+        }
+        if !current.pop() {
+            return None;
+        }
+    }
+}
+
+pub fn env_value(name: &str) -> Option<String> {
+    env::var(name).ok().filter(|value| !value.is_empty())
+}
+
+pub fn env_path(name: &str, default: PathBuf) -> PathBuf {
+    env_value(name)
+        .map(|value| expand(&value))
+        .unwrap_or(default)
+}
+
+/// Expand `~` and `$VAR` references, then make the path absolute.
+pub fn expand(input: &str) -> PathBuf {
+    let mut text = String::new();
+    let chars: Vec<char> = input.chars().collect();
+    let mut index = 0;
+    while index < chars.len() {
+        let ch = chars[index];
+        if ch == '~' && index == 0 {
+            text.push_str(&home_dir().to_string_lossy());
+            index += 1;
+        } else if ch == '$' {
+            let mut end = index + 1;
+            if end < chars.len() && chars[end] == '{' {
+                end += 1;
+                while end < chars.len() && chars[end] != '}' {
+                    end += 1;
+                }
+                let name: String = chars[index + 2..end].iter().collect();
+                if let Ok(value) = env::var(&name) {
+                    text.push_str(&value);
+                }
+                index = (end + 1).min(chars.len());
+            } else {
+                while end < chars.len() && (chars[end].is_ascii_alphanumeric() || chars[end] == '_')
+                {
+                    end += 1;
+                }
+                let name: String = chars[index + 1..end].iter().collect();
+                if let Ok(value) = env::var(&name) {
+                    text.push_str(&value);
+                }
+                index = end;
+            }
+        } else {
+            text.push(ch);
+            index += 1;
+        }
+    }
+    let path = PathBuf::from(text);
+    if path.is_absolute() {
+        path
+    } else {
+        env::current_dir()
+            .unwrap_or_else(|_| PathBuf::from("/"))
+            .join(path)
+    }
+}
+
+pub fn timestamp_compact() -> String {
+    // Local time without pulling in a date crate: shell-free `date`.
+    let output = std::process::Command::new("date")
+        .arg("+%Y%m%d-%H%M%S")
+        .output();
+    match output {
+        Ok(output) if output.status.success() => {
+            String::from_utf8_lossy(&output.stdout).trim().to_string()
+        }
+        _ => "00000000-000000".to_string(),
+    }
+}
+
+pub fn timestamp_iso() -> String {
+    let output = std::process::Command::new("date")
+        .arg("+%Y-%m-%dT%H:%M:%S%z")
+        .output();
+    match output {
+        Ok(output) if output.status.success() => {
+            String::from_utf8_lossy(&output.stdout).trim().to_string()
+        }
+        _ => String::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn expand_understands_home() {
+        let expanded = expand("~/Projects");
+        assert!(expanded.is_absolute());
+        assert!(expanded.to_string_lossy().ends_with("/Projects"));
+    }
+}
