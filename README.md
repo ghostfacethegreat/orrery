@@ -249,10 +249,15 @@ See [docs/GROWTH.md](docs/GROWTH.md) for a practical, non-spammy launch plan cov
 ```sh
 git clone https://github.com/ghostfacethegreat/orrery.git
 cd orrery
-PYTHONPATH=lib ./scripts/check.sh
+PYTHONPATH=lib ./scripts/check.sh   # shell + Python + Rust checks
+cargo test                          # native CLI tests only
 ```
 
 The test suite uses temporary home/config/state directories and does not install packages or modify your real dotfiles.
+
+The Python CLI is still the installed fallback. The native Rust `dotbat`
+binary is under active migration; see
+[docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md) for the current gate.
 
 ## Project and income boundaries
 
